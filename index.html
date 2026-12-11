@@ -1,0 +1,825 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>حكايا</title>
+<meta name="claude:search" content="An illustrated Arabic story app for young children. Thirty short cartoon stories at three reading levels, each scene drawn as a cartoon picture with fully voweled text underneath. The child can tap words to hear them or have the story read aloud with the sentence highlighted, then answers three multiple-choice reading-comprehension questions and earns stars. Also known as قصص مصورة, فهم مقروء, reading comprehension for kids.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;500;700;800&family=Noto+Naskh+Arabic:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box}
+
+:root{
+  /* Layout: a story shelf (grid of picture cards), then one story at a time: big cartoon picture on top, voweled text card under it, chunky buttons below. */
+  --bg:#eaf5ff;
+  --surface:#ffffff;
+  --ink:#1c2b45;
+  --muted:#586a86;
+  --line:#cfe0f2;
+  --accent:#ffb62e;
+  --on-accent:#1c2b45;
+  --good:#1a8a4c;
+  --good-soft:#dcf5e6;
+  --bad:#c2410c;
+  --bad-soft:#fde5da;
+  --hl:#fff1b8;
+  --shadow:0 2px 0 rgba(28,43,69,.08),0 16px 32px -18px rgba(28,43,69,.35);
+  --f-ui:'Baloo Bhaijaan 2','Cairo','Segoe UI',Tahoma,system-ui,sans-serif;
+  --f-story:'Noto Naskh Arabic','Amiri','Traditional Arabic',serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1a2e;--surface:#162540;--ink:#eaf2ff;--muted:#9db0cc;--line:#2a405f;
+    --accent:#ffc247;--on-accent:#1c2b45;
+    --good:#5fd391;--good-soft:#123a27;--bad:#ff9a6b;--bad-soft:#3b1f14;--hl:#4a4015;
+    --shadow:0 2px 0 rgba(0,0,0,.3),0 16px 32px -18px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1a2e;--surface:#162540;--ink:#eaf2ff;--muted:#9db0cc;--line:#2a405f;
+  --accent:#ffc247;--on-accent:#1c2b45;
+  --good:#5fd391;--good-soft:#123a27;--bad:#ff9a6b;--bad-soft:#3b1f14;--hl:#4a4015;
+  --shadow:0 2px 0 rgba(0,0,0,.3),0 16px 32px -18px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:17px;line-height:1.6}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.gut{
+  width:100%;max-width:960px;margin-inline:auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.ico{display:inline-flex;flex:none}
+
+/* header */
+.top{border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px}
+.brand{display:flex;align-items:baseline;gap:12px;min-width:0;background:none;border:0;cursor:pointer;padding:0}
+.logo{font-weight:800;font-size:1.8rem;line-height:1.3;padding-inline:.25em;background:linear-gradient(transparent 62%,var(--accent) 62% 90%,transparent 90%)}
+.sub{color:var(--muted);font-size:.9rem}
+.total{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 14px;font-weight:700;flex:none}
+.total svg{width:20px;height:20px}
+
+.notice{display:flex;align-items:flex-start;gap:10px;background:var(--bad-soft);border:1px solid var(--bad);border-radius:14px;padding:10px 14px;margin-top:14px;font-size:.92rem}
+.notice p{margin:0;flex:1}
+.notice button{background:none;border:0;cursor:pointer;color:var(--muted);text-decoration:underline;font-size:.85rem;flex:none}
+
+/* buttons */
+.btn-primary,.btn-sec{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:16px;padding:10px 22px;
+  font-weight:800;font-size:1.1rem;cursor:pointer;
+}
+.btn-primary{background:var(--accent);color:var(--on-accent);border:0;box-shadow:0 4px 0 rgba(0,0,0,.22)}
+.btn-primary:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.btn-sec{background:var(--surface);border:2px solid var(--line)}
+.btn-sec:hover:not(:disabled){border-color:var(--ink)}
+.btn-sec:disabled{opacity:.4;cursor:default}
+
+/* library */
+.hero{padding-block:26px 8px}
+.hero h1{font-size:clamp(1.6rem,6vw,2.4rem);line-height:1.4;margin:0 0 6px;font-weight:800;text-wrap:balance}
+.hero p{margin:0;color:var(--muted);max-width:44ch}
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding-block:14px 8px}
+.fchip{border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 18px;cursor:pointer;font-weight:700}
+.fchip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;padding-block:8px 8px}
+.card{
+  display:flex;flex-direction:column;text-align:start;min-width:0;padding:0;cursor:pointer;
+  background:var(--surface);border:2px solid var(--line);border-radius:22px;overflow:hidden;
+  box-shadow:var(--shadow);transition:transform .15s,border-color .15s;
+}
+.card:hover{transform:translateY(-3px);border-color:var(--ink)}
+.card .thumb{display:block;width:100%;line-height:0;background:var(--line)}
+.card .thumb svg{width:100%;height:auto;display:block}
+.cbody{padding:10px 14px 12px;display:flex;flex-direction:column;gap:4px}
+.ctitle{font-family:var(--f-story);font-weight:700;font-size:1.35rem;line-height:1.8}
+.cmeta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.value{font-family:var(--f-story);font-size:.95rem;color:var(--muted);line-height:1.8}
+.stars{display:inline-flex;gap:2px}
+.stars svg{width:20px;height:20px}
+.lvl{display:inline-flex;gap:3px;align-items:center;color:var(--muted);font-size:.8rem}
+.lvl i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.lvl i.on{background:var(--ink)}
+
+/* reader */
+.rtop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-block:16px 10px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:6px;background:none;border:0;cursor:pointer;color:var(--muted);font-weight:700;padding:4px 0}
+.back:hover{color:var(--ink)}
+.rtitle{font-family:var(--f-story);font-weight:700;font-size:clamp(1.3rem,5vw,1.8rem);line-height:1.9;margin:0}
+.stage{max-width:760px;margin-inline:auto}
+.pic{border-radius:26px;overflow:hidden;border:3px solid var(--ink);box-shadow:var(--shadow);line-height:0;background:var(--line)}
+.pic svg{width:100%;height:auto;display:block}
+.dots{display:flex;gap:8px;justify-content:center;padding-block:14px 4px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--line);border:0;padding:0;cursor:pointer}
+.dot.on{background:var(--ink);transform:scale(1.2)}
+.dot.seen{background:var(--accent)}
+.say{
+  background:var(--surface);border:2px solid var(--line);border-radius:22px;padding:14px 18px;margin-top:10px;
+  font-family:var(--f-story);font-weight:500;font-size:clamp(1.5rem,6vw,2rem);line-height:2.4;min-height:5.5em;
+}
+.sent{border-radius:10px;padding:0 4px;transition:background .2s}
+.sent.hl{background:var(--hl)}
+.w{cursor:pointer;border-radius:8px}
+.w:hover{background:var(--hl)}
+.rctrl{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding-block:14px 8px}
+.rctrl .mid{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.tip{text-align:center;color:var(--muted);font-size:.88rem;margin:0;padding-bottom:6px}
+
+/* quiz */
+.qwrap{max-width:720px;margin-inline:auto}
+.qprog{display:flex;align-items:center;gap:8px;padding-block:6px 12px}
+.qprog .lbl{color:var(--muted);font-weight:500;margin-inline-end:6px}
+.qdot{width:16px;height:16px;border-radius:50%;border:2px solid var(--line)}
+.qdot.ok{background:var(--accent);border-color:var(--accent)}
+.qdot.cur{border-color:var(--ink)}
+.qcard{background:var(--surface);border:2px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:18px}
+.qtext{font-family:var(--f-story);font-weight:700;font-size:clamp(1.5rem,6vw,2rem);line-height:2.1;margin:0 0 6px}
+.qlisten{margin-bottom:10px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{
+  display:flex;align-items:center;gap:12px;text-align:start;width:100%;
+  font-family:var(--f-story);font-weight:700;font-size:clamp(1.3rem,5vw,1.7rem);line-height:1.9;
+  background:var(--bg);border:3px solid var(--line);border-radius:18px;padding:6px 16px;cursor:pointer;
+}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt .letter{flex:none;width:34px;height:34px;border-radius:50%;background:var(--surface);border:2px solid var(--line);display:grid;place-items:center;font-family:var(--f-ui);font-size:.95rem;font-weight:800}
+.opt.right{background:var(--good-soft);border-color:var(--good)}
+.opt.right .letter{background:var(--good);border-color:var(--good);color:var(--surface)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);opacity:.6}
+.opt:disabled{cursor:default}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.fb{margin:14px 0 0;min-height:1.8em;font-weight:500}
+.fb.good{color:var(--good)}
+.fb.try{color:var(--bad)}
+.qnext{margin-top:12px}
+.popstar{display:inline-block;animation:pop .6s}
+@keyframes pop{0%{transform:scale(.2) rotate(-30deg);opacity:0}60%{transform:scale(1.3) rotate(8deg);opacity:1}100%{transform:scale(1)}}
+
+/* result */
+.result{max-width:640px;margin-inline:auto;text-align:center;padding-block:22px}
+.bigstars{display:flex;gap:10px;justify-content:center;margin-bottom:6px}
+.bigstars svg{width:64px;height:64px}
+.bigstars .popstar:nth-child(2){animation-delay:.2s}
+.bigstars .popstar:nth-child(3){animation-delay:.4s}
+.result h2{font-size:1.7rem;margin:6px 0 4px}
+.result>p{color:var(--muted);margin:0 0 16px}
+.moral{background:var(--surface);border:2px dashed var(--accent);border-radius:20px;padding:12px 18px;margin:0 0 18px}
+.moral small{display:block;color:var(--muted);font-size:.82rem}
+.moral b{font-family:var(--f-story);font-weight:700;font-size:1.5rem;line-height:2.1}
+.rbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+.foot{padding-block:34px 28px;color:var(--muted);font-size:.85rem}
+.foot b{color:var(--ink);font-weight:700}
+.foot p{margin:0}
+
+@media (max-width:480px){
+  .sub{display:none}
+  .btn-primary,.btn-sec{padding:10px 16px}
+  .rctrl{justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style></head><body>
+
+<div dir="rtl" lang="ar">
+  <header class="top">
+    <div class="gut bar">
+      <button class="brand" id="home" type="button" aria-label="الصفحة الرئيسية">
+        <span class="logo">حكايا</span><span class="sub">قصص مصوّرة للقراءة والفهم</span>
+      </button>
+      <span class="total" id="total" hidden></span>
+    </div>
+  </header>
+  <div class="gut"><div class="notice" id="notice" hidden><p id="notice-text"></p><button type="button" id="notice-x">إخفاء</button></div></div>
+  <main class="gut" id="view"></main>
+  <footer class="gut foot">
+    <p>الصوت يعتمد على الصوت العربي المتوفر في جهازك.</p>
+    <p>صاحب الموقع: <b>أ. نرجس الكندي</b></p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var STORIES = [{"id": 1, "title": "سَالِمٌ وَالتُّفَّاحَةُ", "level": 1, "value": "الصِّدْقُ", "scenes": [{"bg": "home", "items": [["table", 300, {"b": 1}], ["boy", 110], ["apple", 230]], "text": "أَكَلَ سَالِمٌ تُفَّاحَةً. لَمْ يَسْتَأْذِنْ أُمَّهُ."}, {"bg": "home", "items": [["boy", 110, {"m": "sad"}], ["mom", 290, {"m": "surprised"}]], "text": "سَأَلَتْهُ أُمُّهُ: «مَنْ أَكَلَ التُّفَّاحَةَ؟»"}, {"bg": "home", "items": [["boy", 110], ["heart", 200], ["mom", 290]], "text": "قَالَ سَالِمٌ: «أَنَا أَكَلْتُهَا.» ابْتَسَمَتْ أُمُّهُ وَشَكَرَتْهُ."}], "questions": [{"q": "مَاذَا أَكَلَ سَالِمٌ؟", "o": ["تُفَّاحَةً", "جَزَرَةً", "كَعْكَةً"], "a": 0, "why": "أَكَلَ سَالِمٌ تُفَّاحَةً."}, {"q": "مَنْ سَأَلَ سَالِمًا؟", "o": ["أَبُوهُ", "أُمُّهُ", "مُعَلِّمُهُ"], "a": 1, "why": "سَأَلَتْهُ أُمُّهُ."}, {"q": "مَاذَا فَعَلَ سَالِمٌ؟", "o": ["كَذَبَ عَلَيْهَا", "هَرَبَ مِنْهَا", "قَالَ الصِّدْقَ"], "a": 2, "why": "قَالَ سَالِمٌ: أَنَا أَكَلْتُهَا."}], "moral": "الصِّدْقُ يُفْرِحُ الجَمِيعَ."}, {"id": 2, "title": "التَّمْرُ اللَّذِيذُ", "level": 1, "value": "المُشَارَكَةُ", "scenes": [{"bg": "garden", "items": [["bush", 340, {"b": 1}], ["girl", 110], ["dates", 250]], "text": "مَعَ مَرْيَمَ تَمْرٌ لَذِيذٌ. هِيَ جَائِعَةٌ."}, {"bg": "garden", "items": [["boy", 110, {"m": "sad"}], ["girl", 260], ["dates", 350]], "text": "رَأَتْ مَرْيَمُ سَعِيدًا حَزِينًا. لَيْسَ مَعَهُ طَعَامٌ."}, {"bg": "garden", "items": [["girl", 100], ["dates", 200], ["boy", 300]], "text": "أَعْطَتْ مَرْيَمُ سَعِيدًا تَمْرًا. أَكَلَا مَعًا وَضَحِكَا."}], "questions": [{"q": "مَنْ مَعَهُ تَمْرٌ؟", "o": ["سَعِيدٌ", "مَرْيَمُ", "أُمُّهَا"], "a": 1, "why": "مَعَ مَرْيَمَ تَمْرٌ لَذِيذٌ."}, {"q": "لِمَاذَا كَانَ سَعِيدٌ حَزِينًا؟", "o": ["لَيْسَ مَعَهُ طَعَامٌ", "ضَاعَتْ كُرَتُهُ", "تَأَخَّرَ عَنِ المَدْرَسَةِ"], "a": 0, "why": "لَيْسَ مَعَ سَعِيدٍ طَعَامٌ."}, {"q": "مَاذَا فَعَلَتْ مَرْيَمُ؟", "o": ["أَكَلَتْ وَحْدَهَا", "ذَهَبَتْ إِلَى البَيْتِ", "أَعْطَتْ سَعِيدًا تَمْرًا"], "a": 2, "why": "أَعْطَتْ مَرْيَمُ سَعِيدًا تَمْرًا."}], "moral": "نُشَارِكُ أَصْدِقَاءَنَا فَيَفْرَحُونَ."}, {"id": 3, "title": "القِطَّةُ النَّظِيفَةُ", "level": 1, "value": "النَّظَافَةُ", "scenes": [{"bg": "garden", "items": [["bush", 330, {"b": 1}], ["cat", 150, {"m": "sad"}], ["rock", 270]], "text": "لَعِبَتِ القِطَّةُ فِي التُّرَابِ. صَارَتْ مُتَّسِخَةً."}, {"bg": "garden", "items": [["cat", 110, {"m": "sad"}], ["bucket", 200], ["girl", 290]], "text": "أَحْضَرَتْ نُورَةُ دَلْوًا مِنَ المَاءِ. غَسَلَتْ فَرَاءَ القِطَّةِ."}, {"bg": "garden", "items": [["cat", 110], ["heart", 200], ["girl", 290]], "text": "صَارَتِ القِطَّةُ نَظِيفَةً. قَالَتْ: «مِيَاو» بِفَرَحٍ."}], "questions": [{"q": "أَيْنَ لَعِبَتِ القِطَّةُ؟", "o": ["فِي التُّرَابِ", "فِي البَحْرِ", "فِي البَيْتِ"], "a": 0, "why": "لَعِبَتِ القِطَّةُ فِي التُّرَابِ."}, {"q": "مَاذَا أَحْضَرَتْ نُورَةُ؟", "o": ["سَلَّةً", "كِتَابًا", "دَلْوًا"], "a": 2, "why": "أَحْضَرَتْ نُورَةُ دَلْوًا مِنَ المَاءِ."}, {"q": "كَيْفَ صَارَتِ القِطَّةُ فِي النِّهَايَةِ؟", "o": ["مُتَّسِخَةً", "نَظِيفَةً", "جَائِعَةً"], "a": 1, "why": "صَارَتِ القِطَّةُ نَظِيفَةً."}], "moral": "النَّظَافَةُ تَجْعَلُنَا سُعَدَاءَ."}, {"id": 4, "title": "أُمِّي تَعِبَتْ", "level": 1, "value": "بِرُّ الوَالِدَيْنِ", "scenes": [{"bg": "home", "items": [["bed", 320, {"b": 1}], ["mom", 160, {"m": "sad"}]], "text": "كَانَتْ أُمُّ خَالِدٍ مُتْعَبَةً. جَلَسَتْ لِتَسْتَرِيحَ."}, {"bg": "home", "items": [["boy", 110], ["ball", 200], ["mom", 290, {"m": "sad"}]], "text": "رَأَى خَالِدٌ أُمَّهُ. جَمَعَ أَلْعَابَهُ وَرَتَّبَ الغُرْفَةَ."}, {"bg": "home", "items": [["boy", 110], ["heart", 200], ["mom", 290]], "text": "نَظَرَتِ الأُمُّ وَابْتَسَمَتْ. قَالَتْ: «شُكْرًا يَا بُنَيَّ.»"}], "questions": [{"q": "كَيْفَ كَانَتْ أُمُّ خَالِدٍ؟", "o": ["مُتْعَبَةً", "غَاضِبَةً", "جَائِعَةً"], "a": 0, "why": "كَانَتْ أُمُّ خَالِدٍ مُتْعَبَةً."}, {"q": "مَاذَا فَعَلَ خَالِدٌ؟", "o": ["نَامَ", "رَتَّبَ الغُرْفَةَ", "خَرَجَ لِيَلْعَبَ"], "a": 1, "why": "جَمَعَ خَالِدٌ أَلْعَابَهُ وَرَتَّبَ الغُرْفَةَ."}, {"q": "مَاذَا قَالَتِ الأُمُّ لِخَالِدٍ؟", "o": ["اِذْهَبْ بَعِيدًا", "أَنَا غَاضِبَةٌ", "شُكْرًا يَا بُنَيَّ"], "a": 2, "why": "قَالَتِ الأُمُّ: شُكْرًا يَا بُنَيَّ."}], "moral": "نُسَاعِدُ أُمَّهَاتِنَا لِأَنَّنَا نُحِبُّهُنَّ."}, {"id": 5, "title": "السُّلَحْفَاةُ الصَّبُورَةُ", "level": 1, "value": "الصَّبْرُ", "scenes": [{"bg": "meadow", "items": [["tree", 320, {"b": 1}], ["turtle", 120]], "text": "أَرَادَتِ السُّلَحْفَاةُ الوُصُولَ إِلَى الشَّجَرَةِ. سَارَتْ بِبُطْءٍ."}, {"bg": "meadow", "items": [["tree", 330, {"b": 1}], ["turtle", 130], ["rabbit", 260]], "text": "ضَحِكَ الأَرْنَبُ مِنْهَا. لَكِنَّهَا لَمْ تَتَوَقَّفْ."}, {"bg": "meadow", "items": [["tree", 300, {"b": 1}], ["star", 120], ["turtle", 240]], "text": "وَصَلَتِ السُّلَحْفَاةُ إِلَى الشَّجَرَةِ. فَرِحَتْ بِصَبْرِهَا."}], "questions": [{"q": "إِلَى أَيْنَ أَرَادَتِ السُّلَحْفَاةُ أَنْ تَصِلَ؟", "o": ["إِلَى الشَّجَرَةِ", "إِلَى البَيْتِ", "إِلَى البَحْرِ"], "a": 0, "why": "أَرَادَتِ الوُصُولَ إِلَى الشَّجَرَةِ."}, {"q": "مَنْ ضَحِكَ مِنَ السُّلَحْفَاةِ؟", "o": ["الدَّجَاجَةُ", "الأَرْنَبُ", "القِطَّةُ"], "a": 1, "why": "ضَحِكَ الأَرْنَبُ مِنْهَا."}, {"q": "لِمَاذَا وَصَلَتِ السُّلَحْفَاةُ؟", "o": ["لِأَنَّهَا رَكَضَتْ", "لِأَنَّ أَحَدًا حَمَلَهَا", "لِأَنَّهَا صَبَرَتْ وَلَمْ تَتَوَقَّفْ"], "a": 2, "why": "لَمْ تَتَوَقَّفْ بَلْ صَبَرَتْ."}], "moral": "مَنْ صَبَرَ وَصَلَ."}, {"id": 6, "title": "آسِفٌ يَا أَحْمَدُ", "level": 1, "value": "الَاِعْتِذَارُ", "scenes": [{"bg": "meadow", "items": [["boy", 110, {"m": "surprised"}], ["ball", 200], ["boy", 290]], "text": "رَمَى نَاصِرٌ الكُرَةَ بِقُوَّةٍ. أَصَابَتْ صَدِيقَهُ."}, {"bg": "meadow", "items": [["boy", 110, {"m": "sad"}], ["boy", 290, {"m": "sad"}]], "text": "بَكى أَحْمَدُ. نَظَرَ نَاصِرٌ إِلَيْهِ بِحُزْنٍ."}, {"bg": "meadow", "items": [["boy", 110], ["ball", 200], ["boy", 290]], "text": "قَالَ نَاصِرٌ: «آسِفٌ يَا أَحْمَدُ.» عَفَا أَحْمَدُ وَلَعِبَا مَعًا."}], "questions": [{"q": "مَنْ أَصَابَتْهُ الكُرَةُ؟", "o": ["أَحْمَدُ", "نَاصِرٌ", "المُعَلِّمُ"], "a": 0, "why": "أَصَابَتِ الكُرَةُ صَدِيقَهُ أَحْمَدَ."}, {"q": "مَاذَا قَالَ نَاصِرٌ؟", "o": ["لَيْسَ ذَنْبِي", "آسِفٌ يَا أَحْمَدُ", "سَأَذْهَبُ"], "a": 1, "why": "قَالَ نَاصِرٌ: آسِفٌ يَا أَحْمَدُ."}, {"q": "مَاذَا فَعَلَ أَحْمَدُ؟", "o": ["غَضِبَ", "ذَهَبَ", "عَفَا عَنْهُ"], "a": 2, "why": "عَفَا أَحْمَدُ وَلَعِبَا مَعًا."}], "moral": "الَاِعْتِذَارُ يُصْلِحُ الصَّدَاقَةَ."}, {"id": 7, "title": "شُكْرًا يَا مُعَلِّمَتِي", "level": 1, "value": "الشُّكْرُ", "scenes": [{"bg": "school", "items": [["girl", 110], ["book", 200], ["teacher", 290]], "text": "أَعْطَتِ المُعَلِّمَةُ شَمْسَةَ كِتَابًا جَمِيلًا."}, {"bg": "school", "items": [["girl", 110, {"m": "surprised"}], ["book", 200], ["teacher", 290]], "text": "فَرِحَتْ شَمْسَةُ كَثِيرًا. نَظَرَتْ إِلَى المُعَلِّمَةِ."}, {"bg": "school", "items": [["girl", 110], ["heart", 200], ["teacher", 290]], "text": "قَالَتْ شَمْسَةُ: «شُكْرًا يَا مُعَلِّمَتِي!» ابْتَسَمَتِ المُعَلِّمَةُ."}], "questions": [{"q": "مَاذَا أَعْطَتِ المُعَلِّمَةُ شَمْسَةَ؟", "o": ["كُرَةً", "كِتَابًا", "تُفَّاحَةً"], "a": 1, "why": "أَعْطَتْهَا كِتَابًا جَمِيلًا."}, {"q": "كَيْفَ شَعَرَتْ شَمْسَةُ؟", "o": ["حَزِينَةً", "غَاضِبَةً", "فَرْحَانَةً"], "a": 2, "why": "فَرِحَتْ شَمْسَةُ كَثِيرًا."}, {"q": "مَاذَا قَالَتْ شَمْسَةُ؟", "o": ["شُكْرًا يَا مُعَلِّمَتِي", "إِلَى اللِّقَاءِ", "لَا أُرِيدُهُ"], "a": 0, "why": "قَالَتْ شَمْسَةُ: شُكْرًا يَا مُعَلِّمَتِي."}], "moral": "نَقُولُ شُكْرًا لِمَنْ يُحْسِنُ إِلَيْنَا."}, {"id": 8, "title": "العُصْفُورُ الصَّغِيرُ", "level": 1, "value": "الرِّفْقُ بِالحَيَوَانِ", "scenes": [{"bg": "garden", "items": [["tree", 310, {"b": 1}], ["boy", 110], ["bird", 230, {"m": "sad"}]], "text": "وَجَدَ حَمَدٌ عُصْفُورًا صَغِيرًا. كَانَ تَحْتَ الشَّجَرَةِ."}, {"bg": "garden", "items": [["tree", 330, {"b": 1}], ["boy", 120], ["nest", 260]], "text": "حَمَلَ حَمَدٌ العُصْفُورَ بِرِفْقٍ. وَضَعَهُ فِي عُشِّهِ."}, {"bg": "garden", "items": [["tree", 330, {"b": 1}], ["boy", 110], ["nest", 250], ["bird", 250, {"y": 208}]], "text": "زَقْزَقَ العُصْفُورُ فَرَحًا. قَالَ حَمَدٌ: «الحَمْدُ لِلَّهِ.»"}], "questions": [{"q": "أَيْنَ وَجَدَ حَمَدٌ العُصْفُورَ؟", "o": ["تَحْتَ الشَّجَرَةِ", "فِي البَيْتِ", "عَلَى الطَّاوِلَةِ"], "a": 0, "why": "كَانَ العُصْفُورُ تَحْتَ الشَّجَرَةِ."}, {"q": "أَيْنَ وَضَعَهُ حَمَدٌ؟", "o": ["فِي سَلَّةٍ", "فِي عُشِّهِ", "فِي البَيْتِ"], "a": 1, "why": "وَضَعَهُ حَمَدٌ فِي عُشِّهِ."}, {"q": "كَيْفَ حَمَلَ حَمَدٌ العُصْفُورَ؟", "o": ["بِقُوَّةٍ", "بِسُرْعَةٍ", "بِرِفْقٍ"], "a": 2, "why": "حَمَلَهُ حَمَدٌ بِرِفْقٍ."}], "moral": "نَرْفُقُ بِالحَيَوَانَاتِ الصَّغِيرَةِ."}, {"id": 9, "title": "الفِيلُ وَالفَأْرُ", "level": 1, "value": "التَّعَاوُنُ", "scenes": [{"bg": "forest", "items": [["mouse", 120, {"m": "sad"}], ["basket", 250]], "text": "أَرَادَ الفَأْرُ حَمْلَ السَّلَّةِ. كَانَتْ ثَقِيلَةً."}, {"bg": "forest", "items": [["mouse", 110, {"m": "surprised"}], ["basket", 200], ["elephant", 300]], "text": "جَاءَ الفِيلُ وَقَالَ: «سَأُسَاعِدُكَ.»"}, {"bg": "forest", "items": [["elephant", 150], ["basket", 150, {"y": 146}], ["mouse", 300]], "text": "حَمَلَ الفِيلُ السَّلَّةَ. سَارَ الفَأْرُ بِجَانِبِهِ فَرِحًا."}], "questions": [{"q": "مَاذَا أَرَادَ الفَأْرُ أَنْ يَحْمِلَ؟", "o": ["سَلَّةً", "كِتَابًا", "كُرَةً"], "a": 0, "why": "أَرَادَ الفَأْرُ حَمْلَ السَّلَّةِ."}, {"q": "لِمَاذَا لَمْ يَحْمِلْهَا الفَأْرُ؟", "o": ["كَانَ نَائِمًا", "كَانَتْ ثَقِيلَةً", "كَانَتْ صَغِيرَةً"], "a": 1, "why": "كَانَتِ السَّلَّةُ ثَقِيلَةً."}, {"q": "مَنْ سَاعَدَ الفَأْرَ؟", "o": ["القِطُّ", "الأَسَدُ", "الفِيلُ"], "a": 2, "why": "جَاءَ الفِيلُ وَقَالَ: سَأُسَاعِدُكَ."}], "moral": "التَّعَاوُنُ يَجْعَلُ العَمَلَ سَهْلًا."}, {"id": 10, "title": "المِفْتَاحُ الضَّائِعُ", "level": 1, "value": "الأَمَانَةُ", "scenes": [{"bg": "garden", "items": [["bush", 330, {"b": 1}], ["girl", 110], ["key", 240]], "text": "وَجَدَتْ رِيمُ مِفْتَاحًا فِي الحَدِيقَةِ. لَمْ تَعْرِفْ صَاحِبَهُ."}, {"bg": "garden", "items": [["girl", 110, {"m": "surprised"}], ["grandma", 290, {"m": "sad"}]], "text": "رَأَتْ جَدَّتَهَا تَبْحَثُ عَنْ شَيْءٍ."}, {"bg": "garden", "items": [["girl", 110], ["key", 200], ["grandma", 290]], "text": "أَعْطَتْهَا رِيمُ المِفْتَاحَ. شَكَرَتْهَا الجَدَّةُ عَلَى أَمَانَتِهَا."}], "questions": [{"q": "مَاذَا وَجَدَتْ رِيمُ؟", "o": ["مِفْتَاحًا", "كُرَةً", "كِتَابًا"], "a": 0, "why": "وَجَدَتْ رِيمُ مِفْتَاحًا."}, {"q": "مَنْ كَانَتْ تَبْحَثُ عَنْ شَيْءٍ؟", "o": ["أُمُّهَا", "المُعَلِّمَةُ", "جَدَّتُهَا"], "a": 2, "why": "رَأَتْ رِيمُ جَدَّتَهَا تَبْحَثُ."}, {"q": "مَاذَا فَعَلَتْ رِيمُ بِالمِفْتَاحِ؟", "o": ["أَخَذَتْهُ لِنَفْسِهَا", "أَعَادَتْهُ لِصَاحِبَتِهِ", "رَمَتْهُ"], "a": 1, "why": "أَعْطَتْ رِيمُ المِفْتَاحَ لِجَدَّتِهَا."}], "moral": "نُعِيدُ الأَشْيَاءَ إِلَى أَصْحَابِهَا."}, {"id": 11, "title": "الدَّجَاجَةُ الشُّجَاعَةُ", "level": 2, "value": "الشَّجَاعَةُ", "scenes": [{"bg": "farm", "items": [["fence", 320, {"b": 1}], ["hen", 110], ["egg", 215]], "text": "كَانَتْ دَجَاجَةٌ تَحْرُسُ بَيْضَتَهَا. كَانَ الجَوُّ هَادِئًا."}, {"bg": "farm", "items": [["hen", 110, {"m": "surprised"}], ["egg", 200], ["fox", 300, {"m": "angry"}]], "text": "جَاءَ ثَعْلَبٌ جَائِعٌ. قَالَ: «سَآخُذُ البَيْضَةَ!»"}, {"bg": "farm", "items": [["egg", 100], ["hen", 190, {"m": "angry"}], ["fox", 310, {"m": "surprised"}]], "text": "لَمْ تَهْرُبِ الدَّجَاجَةُ. وَقَفَتْ أَمَامَ بَيْضَتِهَا وَصَاحَتْ بِقُوَّةٍ."}, {"bg": "farm", "items": [["fence", 330, {"b": 1}], ["hen", 150], ["egg", 250], ["star", 320]], "text": "خَافَ الثَّعْلَبُ وَرَكَضَ بَعِيدًا. فَرِحَتِ الدَّجَاجَةُ بِشَجَاعَتِهَا."}], "questions": [{"q": "مَاذَا كَانَتِ الدَّجَاجَةُ تَحْرُسُ؟", "o": ["بَيْضَتَهَا", "سَلَّتَهَا", "بَيْتَهَا"], "a": 0, "why": "كَانَتْ تَحْرُسُ بَيْضَتَهَا."}, {"q": "لِمَاذَا جَاءَ الثَّعْلَبُ؟", "o": ["لِيَلْعَبَ مَعَهَا", "لِيَأْخُذَ البَيْضَةَ", "لِيُسَاعِدَهَا"], "a": 1, "why": "قَالَ الثَّعْلَبُ: سَآخُذُ البَيْضَةَ."}, {"q": "مَاذَا فَعَلَ الثَّعْلَبُ عِنْدَمَا صَاحَتِ الدَّجَاجَةُ؟", "o": ["نَامَ", "أَخَذَ البَيْضَةَ", "هَرَبَ"], "a": 2, "why": "خَافَ الثَّعْلَبُ وَرَكَضَ بَعِيدًا."}], "moral": "الشَّجَاعَةُ تَحْمِي مَنْ نُحِبُّ."}, {"id": 12, "title": "ضَيْفُ الجَدِّ", "level": 2, "value": "الكَرَمُ", "scenes": [{"bg": "home", "items": [["grandpa", 120], ["boy", 270]], "text": "كَانَ جَدُّ سُلْطَانٍ يُحِبُّ الضُّيُوفَ. بَابُهُ مَفْتُوحٌ دَائِمًا."}, {"bg": "home", "items": [["boy", 110], ["dad", 290, {"m": "sad"}]], "text": "طَرَقَ رَجُلٌ غَرِيبٌ البَابَ. كَانَ جَائِعًا وَتَعْبَانَ."}, {"bg": "home", "items": [["table", 330, {"b": 1}], ["grandpa", 110], ["dates", 200], ["dad", 290]], "text": "أَحْضَرَ الجَدُّ التَّمْرَ وَالقَهْوَةَ. قَالَ: «تَفَضَّلْ يَا ضَيْفِي.»"}, {"bg": "home", "items": [["boy", 80], ["grandpa", 200], ["dad", 320]], "text": "شَكَرَ الضَّيْفُ الجَدَّ. قَالَ سُلْطَانٌ: «مَا أَجْمَلَ الكَرَمَ!»"}], "questions": [{"q": "مَنْ طَرَقَ البَابَ؟", "o": ["جَارٌ", "رَجُلٌ غَرِيبٌ", "مُعَلِّمٌ"], "a": 1, "why": "طَرَقَ رَجُلٌ غَرِيبٌ البَابَ."}, {"q": "مَاذَا أَحْضَرَ الجَدُّ لِلضَّيْفِ؟", "o": ["السَّمَكَ", "الحَلْوَى", "التَّمْرَ وَالقَهْوَةَ"], "a": 2, "why": "أَحْضَرَ الجَدُّ التَّمْرَ وَالقَهْوَةَ."}, {"q": "مَاذَا تَعَلَّمَ سُلْطَانٌ؟", "o": ["الكَرَمُ جَمِيلٌ", "البَابُ يُغْلَقُ", "الضَّيْفُ يَنْتَظِرُ"], "a": 0, "why": "قَالَ سُلْطَانٌ: مَا أَجْمَلَ الكَرَمَ!"}], "moral": "الكَرِيمُ يُحِبُّهُ النَّاسُ."}, {"id": 13, "title": "نَخْلَةُ خَالِدٍ", "level": 2, "value": "العَمَلُ بِجِدٍّ", "scenes": [{"bg": "farm", "items": [["dad", 120], ["boy", 280]], "text": "قَالَ الأَبُ لِخَالِدٍ: «لِنَزْرَعْ نَخْلَةً.» حَفَرَا حُفْرَةً صَغِيرَةً."}, {"bg": "farm", "items": [["boy", 110], ["bucket", 200], ["palm", 290, {"s": 0.4}]], "text": "كَانَ خَالِدٌ يَسْقِيهَا كُلَّ يَوْمٍ. وَيَنْتَظِرُ بِصَبْرٍ."}, {"bg": "farm", "items": [["palm", 300, {"b": 1}], ["boy", 120]], "text": "مَرَّتِ السَّنَوَاتُ وَكَبِرَتِ النَّخْلَةُ. صَارَتْ طَوِيلَةً وَجَمِيلَةً."}, {"bg": "farm", "items": [["palm", 320, {"b": 1}], ["boy", 110], ["dates", 220]], "text": "أَكَلَ خَالِدٌ مِنْ تَمْرِهَا. قَالَ: «تَعَبِي لَمْ يَضِعْ!»"}], "questions": [{"q": "مَاذَا زَرَعَ خَالِدٌ؟", "o": ["شَجَرَةَ تُفَّاحٍ", "نَخْلَةً", "وَرْدَةً"], "a": 1, "why": "قَالَ الأَبُ: لِنَزْرَعْ نَخْلَةً."}, {"q": "مَاذَا كَانَ يَفْعَلُ خَالِدٌ كُلَّ يَوْمٍ؟", "o": ["يَسْقِي النَّخْلَةَ", "يَقْطَعُهَا", "يَلْعَبُ تَحْتَهَا"], "a": 0, "why": "كَانَ خَالِدٌ يَسْقِيهَا كُلَّ يَوْمٍ."}, {"q": "مَاذَا أَكَلَ خَالِدٌ فِي النِّهَايَةِ؟", "o": ["العَسَلَ", "الخُبْزَ", "التَّمْرَ"], "a": 2, "why": "أَكَلَ خَالِدٌ مِنْ تَمْرِ النَّخْلَةِ."}], "moral": "مَنْ جَدَّ وَجَدَ."}, {"id": 14, "title": "سَلَّةُ الجَدَّةِ", "level": 2, "value": "احْتِرَامُ الكِبَارِ", "scenes": [{"bg": "garden", "items": [["grandma", 290, {"m": "sad"}], ["basket", 190]], "text": "كَانَتْ جَدَّةُ لَيْلَى تَحْمِلُ سَلَّةً ثَقِيلَةً. سَارَتْ بِبُطْءٍ."}, {"bg": "garden", "items": [["grandma", 330, {"b": 1}], ["girl", 110, {"m": "surprised"}]], "text": "رَأَتْهَا لَيْلَى مِنَ النَّافِذَةِ. رَكَضَتْ إِلَيْهَا بِسُرْعَةٍ."}, {"bg": "garden", "items": [["girl", 110], ["basket", 200], ["grandma", 290]], "text": "قَالَتْ: «سَأَحْمِلُهَا عَنْكِ يَا جَدَّتِي.» شَكَرَتْهَا الجَدَّةُ."}, {"bg": "garden", "items": [["girl", 110], ["heart", 200], ["grandma", 290]], "text": "مَشَتَا مَعًا إِلَى البَيْتِ. قَالَتِ الجَدَّةُ: «أَنْتِ حَفِيدَةٌ طَيِّبَةٌ.»"}], "questions": [{"q": "مَاذَا كَانَتْ تَحْمِلُ الجَدَّةُ؟", "o": ["كِتَابًا", "حَقِيبَةً", "سَلَّةً ثَقِيلَةً"], "a": 2, "why": "كَانَتِ الجَدَّةُ تَحْمِلُ سَلَّةً ثَقِيلَةً."}, {"q": "مَاذَا فَعَلَتْ لَيْلَى؟", "o": ["نَظَرَتْ وَمَضَتْ", "رَكَضَتْ لِتُسَاعِدَهَا", "نَادَتْ أَبَاهَا"], "a": 1, "why": "رَكَضَتْ لَيْلَى إِلَى جَدَّتِهَا."}, {"q": "مَاذَا قَالَتِ الجَدَّةُ عَنْ لَيْلَى؟", "o": ["حَفِيدَةٌ طَيِّبَةٌ", "كَسُولَةٌ", "غَاضِبَةٌ"], "a": 0, "why": "قَالَتِ الجَدَّةُ: أَنْتِ حَفِيدَةٌ طَيِّبَةٌ."}], "moral": "نَحْتَرِمُ الكِبَارَ وَنُسَاعِدُهُمْ."}, {"id": 15, "title": "الفِيلُ وَالقِرْدُ", "level": 2, "value": "الصَّدَاقَةُ", "scenes": [{"bg": "forest", "items": [["elephant", 200, {"m": "sad"}]], "text": "كَانَ الفِيلُ يَعِيشُ وَحِيدًا. لَمْ يَكُنْ لَهُ صَدِيقٌ."}, {"bg": "forest", "items": [["elephant", 120, {"m": "sad"}], ["monkey", 290]], "text": "رَآهُ القِرْدُ حَزِينًا. قَالَ: «تَعَالَ نَلْعَبْ!»"}, {"bg": "forest", "items": [["elephant", 150], ["monkey", 150, {"y": 140, "s": 0.9}]], "text": "تَسَلَّقَ القِرْدُ ظَهْرَ الفِيلِ وَضَحِكَا. صَارَا صَدِيقَيْنِ."}, {"bg": "forest", "items": [["elephant", 110], ["ball", 200], ["monkey", 290]], "text": "فِي كُلِّ يَوْمٍ يَلْعَبَانِ مَعًا. لَمْ يَعُدِ الفِيلُ وَحِيدًا."}], "questions": [{"q": "كَيْفَ كَانَ الفِيلُ فِي البِدَايَةِ؟", "o": ["وَحِيدًا وَحَزِينًا", "سَعِيدًا", "غَاضِبًا"], "a": 0, "why": "كَانَ الفِيلُ يَعِيشُ وَحِيدًا."}, {"q": "مَاذَا قَالَ القِرْدُ؟", "o": ["اِذْهَبْ بَعِيدًا", "تَعَالَ نَلْعَبْ", "أَنَا جَائِعٌ"], "a": 1, "why": "قَالَ القِرْدُ: تَعَالَ نَلْعَبْ."}, {"q": "مَاذَا صَارَ الفِيلُ وَالقِرْدُ؟", "o": ["غَرِيبَيْنِ", "جَارَيْنِ", "صَدِيقَيْنِ"], "a": 2, "why": "صَارَا صَدِيقَيْنِ."}], "moral": "الصَّدِيقُ يَجْعَلُ الحَيَاةَ أَجْمَلَ."}, {"id": 16, "title": "شَاطِئٌ نَظِيفٌ", "level": 2, "value": "المُحَافَظَةُ عَلَى البِيئَةِ", "scenes": [{"bg": "sea", "items": [["boy", 110], ["girl", 290], ["boat", 340, {"b": 1}]], "text": "ذَهَبَ سَعِيدٌ وَأُخْتُهُ إِلَى الشَّاطِئِ. لَعِبَا بِالرَّمْلِ."}, {"bg": "sea", "items": [["boy", 110, {"m": "sad"}], ["rock", 200], ["girl", 290, {"m": "sad"}]], "text": "رَأَيَا أَكْيَاسًا كَثِيرَةً عَلَى الرَّمْلِ. حَزِنَ سَعِيدٌ."}, {"bg": "sea", "items": [["boy", 110], ["bucket", 200], ["girl", 290]], "text": "جَمَعَا الأَكْيَاسَ فِي دَلْوٍ كَبِيرٍ. وَضَعَاهَا فِي الحَاوِيَةِ."}, {"bg": "sea", "items": [["boy", 110], ["shell", 200], ["girl", 290]], "text": "صَارَ الشَّاطِئُ نَظِيفًا. وَجَدَا صَدَفَةً جَمِيلَةً."}], "questions": [{"q": "إِلَى أَيْنَ ذَهَبَ سَعِيدٌ وَأُخْتُهُ؟", "o": ["إِلَى المَدْرَسَةِ", "إِلَى الشَّاطِئِ", "إِلَى السُّوقِ"], "a": 1, "why": "ذَهَبَا إِلَى الشَّاطِئِ."}, {"q": "مَاذَا جَمَعَا فِي الدَّلْوِ؟", "o": ["الأَصْدَافَ", "الكُرَاتِ", "الأَكْيَاسَ"], "a": 2, "why": "جَمَعَا الأَكْيَاسَ فِي دَلْوٍ كَبِيرٍ."}, {"q": "مَاذَا وَجَدَا بَعْدَ التَّنْظِيفِ؟", "o": ["صَدَفَةً جَمِيلَةً", "سَمَكَةً", "قَارِبًا"], "a": 0, "why": "وَجَدَا صَدَفَةً جَمِيلَةً."}], "moral": "نُحَافِظُ عَلَى نَظَافَةِ البَحْرِ."}, {"id": 17, "title": "الأَسَدُ المُتَوَاضِعُ", "level": 2, "value": "التَّوَاضُعُ", "scenes": [{"bg": "forest", "items": [["lion", 200]], "text": "كَانَ الأَسَدُ قَوِيًّا وَكَبِيرًا. لَكِنَّهُ لَا يَتَكَبَّرُ."}, {"bg": "forest", "items": [["lion", 110], ["mouse", 290, {"m": "sad"}]], "text": "قَالَ الفَأْرُ: «هَلْ تُسَاعِدُنِي؟ وَقَعَتْ كُرَتِي فِي الحُفْرَةِ.»"}, {"bg": "forest", "items": [["lion", 120], ["ball", 230], ["mouse", 320]], "text": "اِنْحَنَى الأَسَدُ وَأَخْرَجَ الكُرَةَ. لَمْ يَقُلْ: «أَنَا أَقْوَى!»"}, {"bg": "forest", "items": [["lion", 110], ["heart", 200], ["mouse", 290]], "text": "شَكَرَهُ الفَأْرُ. أَحَبَّتْهُ كُلُّ الحَيَوَانَاتِ."}], "questions": [{"q": "كَيْفَ كَانَ الأَسَدُ؟", "o": ["قَوِيًّا وَلَا يَتَكَبَّرُ", "ضَعِيفًا", "مُتَكَبِّرًا"], "a": 0, "why": "كَانَ الأَسَدُ قَوِيًّا لَكِنَّهُ لَا يَتَكَبَّرُ."}, {"q": "مَاذَا وَقَعَ فِي الحُفْرَةِ؟", "o": ["كِتَابٌ", "كُرَةٌ", "تُفَّاحَةٌ"], "a": 1, "why": "وَقَعَتْ كُرَةُ الفَأْرِ فِي الحُفْرَةِ."}, {"q": "لِمَاذَا أَحَبَّتْهُ الحَيَوَانَاتُ؟", "o": ["لِأَنَّهُ يُزَمْجِرُ", "لِأَنَّهُ كَبِيرٌ", "لِأَنَّهُ مُتَوَاضِعٌ وَيُسَاعِدُ"], "a": 2, "why": "سَاعَدَ الأَسَدُ الفَأْرَ وَلَمْ يَتَكَبَّرْ."}], "moral": "المُتَوَاضِعُ يُحِبُّهُ الجَمِيعُ."}, {"id": 18, "title": "طَائِرَةُ نَاصِرٍ", "level": 2, "value": "المُثَابَرَةُ", "scenes": [{"bg": "meadow", "items": [["boy", 120, {"m": "sad"}], ["kite", 250, {"y": 232}]], "text": "أَرَادَ نَاصِرٌ أَنْ يُطَيِّرَ طَائِرَتَهُ الوَرَقِيَّةَ. حَاوَلَ فَلَمْ تَطِرْ."}, {"bg": "meadow", "items": [["boy", 120, {"m": "angry"}], ["kite", 250, {"y": 232}]], "text": "حَاوَلَ مَرَّةً أُخْرَى فَسَقَطَتْ. قَالَ: «لَنْ أَيْأَسَ!»"}, {"bg": "meadow", "items": [["boy", 110], ["cloud", 200], ["grandpa", 290]], "text": "رَأَى جَدُّهُ الرِّيحَ تَهُبُّ. قَالَ لَهُ: «اِرْفَعْهَا الآنَ!»"}, {"bg": "meadow", "items": [["boy", 110, {"m": "happy"}], ["kite", 250, {"y": 110}], ["cloud", 330]], "text": "اِرْتَفَعَتِ الطَّائِرَةُ فِي السَّمَاءِ. ضَحِكَ نَاصِرٌ بِفَرَحٍ."}], "questions": [{"q": "مَاذَا أَرَادَ نَاصِرٌ؟", "o": ["أَنْ يُطَيِّرَ طَائِرَتَهُ", "أَنْ يَسْبَحَ", "أَنْ يَنَامَ"], "a": 0, "why": "أَرَادَ نَاصِرٌ أَنْ يُطَيِّرَ طَائِرَتَهُ."}, {"q": "مَاذَا قَالَ نَاصِرٌ بَعْدَ أَنْ سَقَطَتِ الطَّائِرَةُ؟", "o": ["لَنْ أَلْعَبَ بَعْدَ اليَوْمِ", "لَنْ أَيْأَسَ", "تَعِبْتُ"], "a": 1, "why": "قَالَ نَاصِرٌ: لَنْ أَيْأَسَ."}, {"q": "مَاذَا حَدَثَ بَعْدَ أَنْ هَبَّتِ الرِّيحُ؟", "o": ["تَمَزَّقَتِ الطَّائِرَةُ", "ضَاعَتِ الطَّائِرَةُ", "اِرْتَفَعَتِ الطَّائِرَةُ"], "a": 2, "why": "اِرْتَفَعَتِ الطَّائِرَةُ فِي السَّمَاءِ."}], "moral": "لَا نَيْأَسُ وَنُحَاوِلُ مِنْ جَدِيدٍ."}, {"id": 19, "title": "كُرَةُ القِطَّةِ", "level": 2, "value": "العَفْوُ", "scenes": [{"bg": "home", "items": [["cat", 110], ["ball", 200], ["dog", 290]], "text": "عَضَّ الكَلْبُ كُرَةَ القِطَّةِ. فَخَرَجَ الهَوَاءُ مِنْهَا."}, {"bg": "home", "items": [["cat", 110, {"m": "sad"}], ["dog", 290, {"m": "sad"}]], "text": "بَكَتِ القِطَّةُ قَلِيلًا. جَاءَ الكَلْبُ وَقَدْ نَدِمَ."}, {"bg": "home", "items": [["cat", 110, {"m": "sad"}], ["dog", 290, {"m": "sad"}]], "text": "قَالَ الكَلْبُ: «سَامِحِينِي، لَمْ أَقْصِدْ.»"}, {"bg": "home", "items": [["cat", 110], ["heart", 200], ["dog", 290]], "text": "اِبْتَسَمَتِ القِطَّةُ وَقَالَتْ: «سَامَحْتُكَ.» ثُمَّ لَعِبَا مَعًا."}], "questions": [{"q": "مَاذَا فَعَلَ الكَلْبُ بِالكُرَةِ؟", "o": ["عَضَّهَا", "رَمَاهَا", "أَخْفَاهَا"], "a": 0, "why": "عَضَّ الكَلْبُ كُرَةَ القِطَّةِ."}, {"q": "لِمَاذَا قَالَ الكَلْبُ سَامِحِينِي؟", "o": ["لِأَنَّهُ جَائِعٌ", "لِأَنَّهُ نَدِمَ", "لِأَنَّهُ تَعِبَ"], "a": 1, "why": "جَاءَ الكَلْبُ وَقَدْ نَدِمَ."}, {"q": "مَاذَا فَعَلَتِ القِطَّةُ؟", "o": ["هَرَبَتْ", "غَضِبَتْ إِلَى الأَبَدِ", "عَفَتْ عَنْهُ"], "a": 2, "why": "قَالَتِ القِطَّةُ: سَامَحْتُكَ."}], "moral": "العَفْوُ يَجْعَلُنَا أَصْدِقَاءَ مِنْ جَدِيدٍ."}, {"id": 20, "title": "وَعْدُ هِنْدٍ", "level": 2, "value": "الوَفَاءُ بِالوَعْدِ", "scenes": [{"bg": "garden", "items": [["girl", 110], ["flower", 200], ["grandma", 290]], "text": "وَعَدَتْ هِنْدٌ جَدَّتَهَا بِسَقْيِ الزُّهُورِ. ثُمَّ ذَهَبَتْ لِتَلْعَبَ."}, {"bg": "garden", "items": [["bush", 320, {"b": 1}], ["girl", 120, {"m": "surprised"}]], "text": "تَذَكَّرَتْ هِنْدٌ وَعْدَهَا فِي المَسَاءِ. رَكَضَتْ إِلَى الحَدِيقَةِ."}, {"bg": "garden", "items": [["girl", 120, {"m": "sad"}], ["flower", 230, {"m": "sad"}], ["bucket", 320]], "text": "رَأَتِ الزُّهُورَ ذَابِلَةً. أَسْرَعَتْ وَأَحْضَرَتِ المَاءَ."}, {"bg": "garden", "items": [["girl", 110], ["flower", 210], ["flower", 300]], "text": "عَادَتِ الزُّهُورُ حَيَّةً. قَالَتْ هِنْدٌ: «لَنْ أَنْسَى وَعْدِي.»"}], "questions": [{"q": "بِمَاذَا وَعَدَتْ هِنْدٌ جَدَّتَهَا؟", "o": ["بِسَقْيِ الزُّهُورِ", "بِالطَّبْخِ", "بِالنَّوْمِ"], "a": 0, "why": "وَعَدَتْ هِنْدٌ جَدَّتَهَا بِسَقْيِ الزُّهُورِ."}, {"q": "مَاذَا رَأَتْ هِنْدٌ فِي الحَدِيقَةِ؟", "o": ["زُهُورًا جَمِيلَةً", "لَا شَيْءَ", "زُهُورًا ذَابِلَةً"], "a": 2, "why": "رَأَتِ الزُّهُورَ ذَابِلَةً."}, {"q": "مَاذَا قَالَتْ هِنْدٌ فِي النِّهَايَةِ؟", "o": ["سَأَنْسَى", "لَنْ أَنْسَى وَعْدِي", "لَا أُرِيدُ"], "a": 1, "why": "قَالَتْ هِنْدٌ: لَنْ أَنْسَى وَعْدِي."}], "moral": "نُوفِي بِوُعُودِنَا."}, {"id": 21, "title": "حَقِيبَةُ أَحْمَدَ", "level": 3, "value": "الَاِعْتِمَادُ عَلَى النَّفْسِ", "scenes": [{"bg": "home", "items": [["table", 330, {"b": 1}], ["boy", 110], ["backpack", 240]], "text": "اِسْتَيْقَظَ أَحْمَدُ مُبَكِّرًا. قَالَ: «اليَوْمَ سَأُجَهِّزُ حَقِيبَتِي بِنَفْسِي.»"}, {"bg": "home", "items": [["boy", 110], ["book", 220], ["backpack", 310]], "text": "جَمَعَ كُتُبَهُ وَدَفَاتِرَهُ. وَضَعَهَا فِي الحَقِيبَةِ بِعِنَايَةٍ."}, {"bg": "home", "items": [["boy", 110], ["mom", 290]], "text": "جَاءَتْ أُمُّهُ وَقَالَتْ: «هَلْ أُسَاعِدُكَ؟» قَالَ: «لَا، شُكْرًا يَا أُمِّي.»"}, {"bg": "school", "items": [["boy", 120], ["backpack", 230], ["book", 310]], "text": "وَصَلَ أَحْمَدُ إِلَى المَدْرَسَةِ. فَتَحَ الحَقِيبَةَ فَوَجَدَ كُلَّ شَيْءٍ."}, {"bg": "school", "items": [["boy", 110], ["star", 200], ["teacher", 290]], "text": "قَالَتِ المُعَلِّمَةُ: «مَا شَاءَ اللَّهُ! أَنْتَ تَعْتَمِدُ عَلَى نَفْسِكَ.»"}], "questions": [{"q": "مَاذَا جَهَّزَ أَحْمَدُ بِنَفْسِهِ؟", "o": ["حَقِيبَتَهُ", "طَعَامَهُ", "سَرِيرَهُ"], "a": 0, "why": "قَالَ أَحْمَدُ: سَأُجَهِّزُ حَقِيبَتِي بِنَفْسِي."}, {"q": "لِمَاذَا قَالَ أَحْمَدُ لِأُمِّهِ: لَا، شُكْرًا؟", "o": ["لِأَنَّهُ غَاضِبٌ مِنْهَا", "لِأَنَّهُ كَسْلَانُ", "لِأَنَّهُ أَرَادَ أَنْ يَعْتَمِدَ عَلَى نَفْسِهِ"], "a": 2, "why": "أَرَادَ أَحْمَدُ أَنْ يُجَهِّزَ حَقِيبَتَهُ بِنَفْسِهِ."}, {"q": "مَاذَا وَجَدَ أَحْمَدُ فِي المَدْرَسَةِ؟", "o": ["نَسِيَ كِتَابَهُ", "كُلَّ شَيْءٍ فِي مَكَانِهِ", "حَقِيبَةً فَارِغَةً"], "a": 1, "why": "فَتَحَ الحَقِيبَةَ فَوَجَدَ كُلَّ شَيْءٍ."}], "moral": "نَتَعَلَّمُ أَنْ نَعْتَمِدَ عَلَى أَنْفُسِنَا."}, {"id": 22, "title": "بُومَةُ اللَّيْلِ", "level": 3, "value": "تَنْظِيمُ الوَقْتِ", "scenes": [{"bg": "garden", "items": [["girl", 120], ["ball", 230], ["bush", 330, {"b": 1}]], "text": "كَانَتْ نُورَةُ تَلْعَبُ بِالكُرَةِ طَوِيلًا. نَسِيَتْ وَاجِبَهَا."}, {"bg": "night", "items": [["girl", 150, {"m": "sad"}], ["book", 260]], "text": "جَاءَ اللَّيْلُ وَلَمْ تَكْتُبْ نُورَةُ وَاجِبَهَا. حَزِنَتْ كَثِيرًا."}, {"bg": "night", "items": [["tree", 300, {"b": 1}], ["owl", 300, {"y": 150}], ["girl", 110, {"m": "surprised"}]], "text": "ظَهَرَتْ بُومَةٌ عَلَى الشَّجَرَةِ. قَالَتْ: «لِكُلِّ شَيْءٍ وَقْتٌ.»"}, {"bg": "home", "items": [["table", 300, {"b": 1}], ["girl", 120], ["book", 220]], "text": "نَظَّمَتْ نُورَةُ وَقْتَهَا. أَوَّلًا الوَاجِبُ، ثُمَّ اللَّعِبُ."}, {"bg": "garden", "items": [["girl", 110], ["ball", 220], ["star", 320]], "text": "صَارَتْ نُورَةُ تَكْتُبُ وَاجِبَهَا وَتَلْعَبُ بِسَعَادَةٍ."}], "questions": [{"q": "مَاذَا نَسِيَتْ نُورَةُ؟", "o": ["وَاجِبَهَا", "حَقِيبَتَهَا", "طَعَامَهَا"], "a": 0, "why": "كَانَتْ تَلْعَبُ طَوِيلًا وَنَسِيَتْ وَاجِبَهَا."}, {"q": "مَنْ نَصَحَ نُورَةَ؟", "o": ["المُعَلِّمَةُ", "البُومَةُ", "أُمُّهَا"], "a": 1, "why": "قَالَتِ البُومَةُ: لِكُلِّ شَيْءٍ وَقْتٌ."}, {"q": "مَاذَا صَارَتْ تَفْعَلُ نُورَةُ؟", "o": ["تَلْعَبُ فَقَطْ", "تَنَامُ كَثِيرًا", "تُنَظِّمُ وَقْتَهَا"], "a": 2, "why": "نَظَّمَتْ نُورَةُ وَقْتَهَا."}], "moral": "تَنْظِيمُ الوَقْتِ يَجْعَلُنَا نَنْجَحُ."}, {"id": 23, "title": "هَدِيَّةٌ لِعُمَانَ", "level": 3, "value": "حُبُّ الوَطَنِ", "scenes": [{"bg": "oasis", "items": [["palm", 320, {"b": 1}], ["boy", 130]], "text": "يُحِبُّ فَيْصَلٌ وَطَنَهُ عُمَانَ كَثِيرًا. يَرَى جِبَالَهَا وَنَخِيلَهَا."}, {"bg": "oasis", "items": [["boy", 110], ["balloon", 210], ["balloon", 290, {"y": 150}]], "text": "فِي اليَوْمِ الوَطَنِيِّ رَأَى النَّاسَ يَفْرَحُونَ. زَيَّنُوا الشَّوَارِعَ."}, {"bg": "oasis", "items": [["boy", 110], ["dad", 290]], "text": "سَأَلَ فَيْصَلٌ أَبَاهُ: «كَيْفَ أُحِبُّ وَطَنِي؟»"}, {"bg": "oasis", "items": [["boy", 110, {"m": "surprised"}], ["dad", 290]], "text": "قَالَ الأَبُ: «نُحَافِظُ عَلَيْهِ وَنَتَعَلَّمُ لِنَبْنِيَهُ.»"}, {"bg": "oasis", "items": [["boy", 140], ["palm", 250, {"s": 0.5}], ["heart", 330]], "text": "اِبْتَسَمَ فَيْصَلٌ وَزَرَعَ نَخْلَةً صَغِيرَةً. قَالَ: «هَذِهِ هَدِيَّتِي لِعُمَانَ.»"}], "questions": [{"q": "مَا اسْمُ وَطَنِ فَيْصَلٍ؟", "o": ["عُمَانُ", "لَا اسْمَ لَهُ", "بَلَدٌ بَعِيدٌ"], "a": 0, "why": "يُحِبُّ فَيْصَلٌ وَطَنَهُ عُمَانَ."}, {"q": "مَاذَا قَالَ الأَبُ لِفَيْصَلٍ؟", "o": ["نَتْرُكُهُ", "نَنْسَاهُ", "نُحَافِظُ عَلَيْهِ وَنَتَعَلَّمُ"], "a": 2, "why": "قَالَ الأَبُ: نُحَافِظُ عَلَيْهِ وَنَتَعَلَّمُ."}, {"q": "مَاذَا زَرَعَ فَيْصَلٌ؟", "o": ["وَرْدَةً", "نَخْلَةً", "شَجَرَةَ تُفَّاحٍ"], "a": 1, "why": "زَرَعَ فَيْصَلٌ نَخْلَةً صَغِيرَةً."}], "moral": "نُحِبُّ وَطَنَنَا بِالعَمَلِ وَالعِلْمِ."}, {"id": 24, "title": "القِرْدُ المَغْرُورُ", "level": 3, "value": "عَدَمُ الغُرُورِ", "scenes": [{"bg": "forest", "items": [["tree", 320, {"b": 1}], ["monkey", 150]], "text": "قَالَ القِرْدُ: «أَنَا أَحْسَنُ مَنْ يَتَسَلَّقُ فِي الغَابَةِ!»"}, {"bg": "forest", "items": [["monkey", 110], ["turtle", 230], ["frog", 320]], "text": "ضَحِكَ عَلَى السُّلَحْفَاةِ وَالضِّفْدَعِ. قَالَ: «أَنْتُمَا بَطِيئَانِ.»"}, {"bg": "forest", "items": [["tree", 250, {"b": 1, "s": 1.4}], ["monkey", 250, {"y": 125, "m": "surprised"}]], "text": "تَسَلَّقَ شَجَرَةً عَالِيَةً بِسُرْعَةٍ. لَكِنَّ الغُصْنَ انْكَسَرَ."}, {"bg": "forest", "items": [["monkey", 120, {"m": "sad"}], ["turtle", 270]], "text": "سَقَطَ القِرْدُ عَلَى الأَرْضِ وَبَكى. جَاءَتِ السُّلَحْفَاةُ لِتُسَاعِدَهُ."}, {"bg": "forest", "items": [["monkey", 110, {"m": "sad"}], ["turtle", 230], ["frog", 320]], "text": "خَجِلَ القِرْدُ وَقَالَ: «سَامِحُونِي، كُنْتُ مَغْرُورًا.»"}], "questions": [{"q": "مَاذَا قَالَ القِرْدُ عَنْ نَفْسِهِ؟", "o": ["إِنَّهُ أَحْسَنُ مَنْ يَتَسَلَّقُ", "إِنَّهُ ضَعِيفٌ", "إِنَّهُ نَائِمٌ"], "a": 0, "why": "قَالَ القِرْدُ: أَنَا أَحْسَنُ مَنْ يَتَسَلَّقُ."}, {"q": "لِمَاذَا سَقَطَ القِرْدُ؟", "o": ["غَضِبَ", "اِنْكَسَرَ الغُصْنُ", "ضَحِكَ"], "a": 1, "why": "اِنْكَسَرَ الغُصْنُ فَسَقَطَ القِرْدُ."}, {"q": "مَاذَا تَعَلَّمَ القِرْدُ؟", "o": ["أَنْ يَنَامَ", "أَنْ يَهْرُبَ", "أَنْ لَا يَغْتَرَّ وَيَحْتَرِمَ غَيْرَهُ"], "a": 2, "why": "خَجِلَ القِرْدُ وَقَالَ: كُنْتُ مَغْرُورًا."}], "moral": "الغُرُورُ يُسْقِطُنَا وَالتَّوَاضُعُ يَرْفَعُنَا."}, {"id": 25, "title": "قَوْسُ قُزَحٍ", "level": 3, "value": "التَّفَاؤُلُ", "scenes": [{"bg": "meadow", "items": [["girl", 120], ["basket", 200], ["boy", 280]], "text": "خَطَّطَتْ مَيَّا وَأَخُوهَا لِنُزْهَةٍ فِي الحَدِيقَةِ. أَحْضَرَا سَلَّةً مِنَ الطَّعَامِ."}, {"bg": "meadow", "items": [["cloud", 70], ["cloud", 300, {"y": 60}], ["girl", 130, {"m": "surprised"}], ["boy", 270, {"m": "surprised"}]], "text": "فَجْأَةً غَطَّتِ الغُيُومُ السَّمَاءَ. بَدَأَ المَطَرُ يَنْزِلُ."}, {"bg": "meadow", "items": [["girl", 120], ["boy", 280, {"m": "sad"}]], "text": "حَزِنَ أَخُوهَا وَقَالَ: «ضَاعَتِ النُّزْهَةُ!»"}, {"bg": "meadow", "items": [["girl", 110], ["umbrella", 200], ["boy", 290]], "text": "قَالَتْ مَيَّا: «لَا بَأْسَ. سَنَفْتَحُ المِظَلَّةَ وَنَلْعَبُ تَحْتَ المَطَرِ.»"}, {"bg": "meadow", "items": [["rainbow", 250, {"b": 1}], ["girl", 110], ["boy", 290]], "text": "ضَحِكَا كَثِيرًا. ثُمَّ ظَهَرَ قَوْسُ قُزَحٍ جَمِيلٌ."}], "questions": [{"q": "مَاذَا أَحْضَرَ الأَخَوَانِ إِلَى النُّزْهَةِ؟", "o": ["سَلَّةً مِنَ الطَّعَامِ", "كُرَةً", "طَائِرَةً"], "a": 0, "why": "أَحْضَرَا سَلَّةً مِنَ الطَّعَامِ."}, {"q": "مَاذَا فَعَلَتْ مَيَّا عِنْدَمَا نَزَلَ المَطَرُ؟", "o": ["بَكَتْ", "رَجَعَتْ إِلَى البَيْتِ", "فَتَحَتِ المِظَلَّةَ وَلَعِبَتْ"], "a": 2, "why": "قَالَتْ مَيَّا: سَنَفْتَحُ المِظَلَّةَ وَنَلْعَبُ."}, {"q": "مَاذَا ظَهَرَ فِي النِّهَايَةِ؟", "o": ["نَجْمَةٌ", "قَوْسُ قُزَحٍ", "قَمَرٌ"], "a": 1, "why": "ظَهَرَ قَوْسُ قُزَحٍ جَمِيلٌ."}], "moral": "نَبْحَثُ عَنِ الجَمَالِ حَتَّى فِي المَطَرِ."}, {"id": 26, "title": "وَرَقَةُ الَاِخْتِبَارِ", "level": 3, "value": "الصِّدْقُ مَعَ النَّفْسِ", "scenes": [{"bg": "home", "items": [["bed", 330, {"b": 1}], ["boy", 120, {"m": "sad"}], ["book", 240]], "text": "كَانَ لِسَعِيدٍ اخْتِبَارٌ غَدًا. لَمْ يَدْرُسْ جَيِّدًا."}, {"bg": "school", "items": [["boy", 110], ["boy", 290]], "text": "فِي الَاِخْتِبَارِ نَظَرَ إِلَى وَرَقَةِ صَدِيقِهِ. أَرَادَ أَنْ يَنْقُلَ."}, {"bg": "school", "items": [["boy", 120, {"m": "surprised"}], ["star", 230]], "text": "تَذَكَّرَ سَعِيدٌ أَنَّ الغِشَّ خَطَأٌ. أَعَادَ نَظَرَهُ إِلَى وَرَقَتِهِ."}, {"bg": "school", "items": [["boy", 110], ["book", 200], ["teacher", 290]], "text": "كَتَبَ مَا يَعْرِفُهُ فَقَطْ. قَالَ لِلْمُعَلِّمَةِ: «لَمْ أَدْرُسْ جَيِّدًا.»"}, {"bg": "school", "items": [["boy", 110], ["heart", 200], ["teacher", 290]], "text": "اِبْتَسَمَتْ وَقَالَتْ: «صِدْقُكَ جَمِيلٌ، وَسَأُسَاعِدُكَ لِتَدْرُسَ.»"}], "questions": [{"q": "لِمَاذَا كَانَ سَعِيدٌ قَلِقًا؟", "o": ["لَمْ يَدْرُسْ جَيِّدًا", "ضَاعَ كِتَابُهُ", "تَأَخَّرَ عَنِ المَدْرَسَةِ"], "a": 0, "why": "كَانَ لَهُ اخْتِبَارٌ وَلَمْ يَدْرُسْ جَيِّدًا."}, {"q": "مَاذَا فَعَلَ سَعِيدٌ بَعْدَمَا تَذَكَّرَ؟", "o": ["نَقَلَ مِنْ صَدِيقِهِ", "كَتَبَ مَا يَعْرِفُهُ", "خَرَجَ مِنَ الصَّفِّ"], "a": 1, "why": "كَتَبَ سَعِيدٌ مَا يَعْرِفُهُ فَقَطْ."}, {"q": "مَاذَا قَالَتِ المُعَلِّمَةُ لِسَعِيدٍ؟", "o": ["سَأُعَاقِبُكَ", "لَا بَأْسَ بِالغِشِّ", "صِدْقُكَ جَمِيلٌ وَسَأُسَاعِدُكَ"], "a": 2, "why": "قَالَتِ المُعَلِّمَةُ: صِدْقُكَ جَمِيلٌ."}], "moral": "نَكُونُ صَادِقِينَ حَتَّى مَعَ أَنْفُسِنَا."}, {"id": 27, "title": "الخَرُوفُ وَالبِرْكَةُ", "level": 3, "value": "الَاِسْتِمَاعُ لِلنَّصِيحَةِ", "scenes": [{"bg": "farm", "items": [["fence", 340, {"b": 1}], ["sheep", 130, {"s": 0.75}], ["sheep", 290]], "text": "قَالَتِ الأُمُّ لِخَرُوفِهَا: «لَا تَذْهَبْ وَحْدَكَ إِلَى البِرْكَةِ.»"}, {"bg": "pond", "items": [["sheep", 130, {"s": 0.75}], ["duck", 280, {"y": 200}]], "text": "لَمْ يَسْتَمِعْ وَذَهَبَ يَرْكُضُ. أَرَادَ أَنْ يَلْعَبَ مَعَ البَطَّةِ."}, {"bg": "pond", "items": [["sheep", 150, {"s": 0.75, "m": "surprised"}], ["rock", 270]], "text": "اِنْزَلَقَ فِي الطِّينِ وَسَقَطَ. صَارَ كُلُّهُ مُتَّسِخًا."}, {"bg": "pond", "items": [["sheep", 130, {"s": 0.75, "m": "sad"}], ["sheep", 300]], "text": "جَاءَتْ أُمُّهُ وَأَخْرَجَتْهُ. لَمْ تَغْضَبْ بَلْ ضَمَّتْهُ."}, {"bg": "farm", "items": [["sheep", 130, {"s": 0.75}], ["heart", 200], ["sheep", 290]], "text": "قَالَ الخَرُوفُ: «سَأَسْمَعُ نَصِيحَتَكِ دَائِمًا.»"}], "questions": [{"q": "مَاذَا قَالَتِ الأُمُّ لِخَرُوفِهَا؟", "o": ["لَا تَذْهَبْ وَحْدَكَ إِلَى البِرْكَةِ", "كُلْ طَعَامَكَ", "نَمْ مُبَكِّرًا"], "a": 0, "why": "قَالَتِ الأُمُّ: لَا تَذْهَبْ وَحْدَكَ."}, {"q": "مَاذَا حَدَثَ لِلْخَرُوفِ عِنْدَ البِرْكَةِ؟", "o": ["فَازَ بِجَائِزَةٍ", "اِنْزَلَقَ فِي الطِّينِ", "وَجَدَ كَنْزًا"], "a": 1, "why": "اِنْزَلَقَ فِي الطِّينِ وَسَقَطَ."}, {"q": "مَاذَا قَالَ الخَرُوفُ فِي النِّهَايَةِ؟", "o": ["لَنْ أَعُودَ", "لَا أُرِيدُ", "سَأَسْمَعُ نَصِيحَتَكِ"], "a": 2, "why": "قَالَ الخَرُوفُ: سَأَسْمَعُ نَصِيحَتَكِ دَائِمًا."}], "moral": "نَسْمَعُ نَصِيحَةَ مَنْ يُحِبُّنَا."}, {"id": 28, "title": "أَرْنَبُ فَاطِمَةَ", "level": 3, "value": "تَحَمُّلُ المَسْؤُولِيَّةِ", "scenes": [{"bg": "home", "items": [["dad", 80], ["girl", 200], ["rabbit", 320]], "text": "أَعْطَى الأَبُ فَاطِمَةَ أَرْنَبًا صَغِيرًا. قَالَ: «هُوَ مَسْؤُولِيَّتُكِ الآنَ.»"}, {"bg": "garden", "items": [["girl", 110], ["carrot", 200], ["rabbit", 290]], "text": "كَانَتْ تُطْعِمُهُ الجَزَرَ كُلَّ صَبَاحٍ. وَتُنَظِّفُ مَكَانَهُ."}, {"bg": "home", "items": [["bed", 290, {"b": 1}], ["girl", 150, {"m": "sad"}]], "text": "فِي يَوْمٍ مُمْطِرٍ أَرَادَتْ أَنْ تَبْقَى فِي السَّرِيرِ."}, {"bg": "home", "items": [["girl", 110, {"m": "surprised"}], ["carrot", 200], ["rabbit", 290, {"m": "sad"}]], "text": "تَذَكَّرَتِ الأَرْنَبَ الجَائِعَ. نَهَضَتْ وَأَحْضَرَتْ لَهُ طَعَامَهُ."}, {"bg": "home", "items": [["dad", 80], ["girl", 200], ["rabbit", 320]], "text": "قَالَ الأَبُ بِفَخْرٍ: «أَنْتِ مَسْؤُولَةٌ حَقًّا.»"}], "questions": [{"q": "مَنْ أَعْطَى فَاطِمَةَ الأَرْنَبَ؟", "o": ["جَدَّتُهَا", "أَبُوهَا", "مُعَلِّمَتُهَا"], "a": 1, "why": "أَعْطَى الأَبُ فَاطِمَةَ أَرْنَبًا صَغِيرًا."}, {"q": "مَاذَا أَرَادَتْ فَاطِمَةُ فِي اليَوْمِ المُمْطِرِ؟", "o": ["أَنْ تَسْبَحَ", "أَنْ تَرْسُمَ", "أَنْ تَبْقَى فِي السَّرِيرِ"], "a": 2, "why": "أَرَادَتْ أَنْ تَبْقَى فِي السَّرِيرِ."}, {"q": "مَاذَا فَعَلَتْ بَعْدَ أَنْ تَذَكَّرَتْ؟", "o": ["نَامَتْ", "أَحْضَرَتْ لِلْأَرْنَبِ طَعَامَهُ", "ذَهَبَتْ لِلَّعِبِ"], "a": 1, "why": "نَهَضَتْ وَأَحْضَرَتْ لَهُ طَعَامَهُ."}], "moral": "نَهْتَمُّ بِمَا نَتَحَمَّلُ مَسْؤُولِيَّتَهُ."}, {"id": 29, "title": "صَوْتُ الصَّدَفَةِ", "level": 3, "value": "الفُضُولُ وَالتَّعَلُّمُ", "scenes": [{"bg": "sea", "items": [["boy", 120], ["shell", 250]], "text": "وَجَدَ سَيْفٌ صَدَفَةً كَبِيرَةً عَلَى الشَّاطِئِ. أَمْسَكَهَا بِدَهْشَةٍ."}, {"bg": "sea", "items": [["boy", 170, {"m": "surprised"}], ["shell", 290]], "text": "سَمِعَ صَوْتًا جَمِيلًا حِينَ وَضَعَهَا عَلَى أُذُنِهِ."}, {"bg": "sea", "items": [["boy", 110], ["grandpa", 290]], "text": "رَكَضَ إِلَى جَدِّهِ وَسَأَلَهُ: «مَا هَذَا الصَّوْتُ؟»"}, {"bg": "sea", "items": [["boy", 110, {"m": "surprised"}], ["shell", 200], ["grandpa", 290]], "text": "قَالَ الجَدُّ: «إِنَّهُ صَوْتُ الهَوَاءِ فِي الصَّدَفَةِ، يُشْبِهُ صَوْتَ البَحْرِ.»"}, {"bg": "sea", "items": [["boy", 110], ["star", 200], ["book", 290]], "text": "فَرِحَ سَيْفٌ بِمَا تَعَلَّمَ. صَارَ يَسْأَلُ عَنْ كُلِّ شَيْءٍ جَدِيدٍ."}], "questions": [{"q": "مَاذَا وَجَدَ سَيْفٌ عَلَى الشَّاطِئِ؟", "o": ["سَمَكَةً", "صَدَفَةً", "قَارِبًا"], "a": 1, "why": "وَجَدَ سَيْفٌ صَدَفَةً كَبِيرَةً."}, {"q": "مَنْ سَأَلَ سَيْفٌ عَنِ الصَّوْتِ؟", "o": ["أَبَاهُ", "مُعَلِّمَهُ", "جَدَّهُ"], "a": 2, "why": "رَكَضَ إِلَى جَدِّهِ وَسَأَلَهُ."}, {"q": "مَاذَا صَارَ يَفْعَلُ سَيْفٌ؟", "o": ["يَسْأَلُ وَيَتَعَلَّمُ", "يَنَامُ كَثِيرًا", "يَتْرُكُ الأَشْيَاءَ"], "a": 0, "why": "صَارَ يَسْأَلُ عَنْ كُلِّ شَيْءٍ جَدِيدٍ."}], "moral": "مَنْ يَسْأَلُ يَتَعَلَّمُ."}, {"id": 30, "title": "المَائِدَةُ الشَّهِيَّةُ", "level": 3, "value": "شُكْرُ النِّعْمَةِ", "scenes": [{"bg": "home", "items": [["mom", 100], ["table", 200], ["dates", 200, {"y": 186}], ["dad", 300]], "text": "جَلَسَتِ العَائِلَةُ حَوْلَ المَائِدَةِ. كَانَ الطَّعَامُ لَذِيذًا."}, {"bg": "home", "items": [["table", 330, {"b": 1}], ["dad", 120], ["boy", 270]], "text": "قَالَ الأَبُ: «الحَمْدُ لِلَّهِ عَلَى هَذِهِ النِّعْمَةِ.»"}, {"bg": "home", "items": [["boy", 110, {"m": "surprised"}], ["dad", 290]], "text": "سَأَلَ يُوسُفُ: «لِمَاذَا نَشْكُرُ اللَّهَ؟»"}, {"bg": "home", "items": [["boy", 110], ["mom", 290]], "text": "قَالَتِ الأُمُّ: «لِأَنَّ بَعْضَ النَّاسِ لَا يَجِدُونَ طَعَامًا كَثِيرًا.»"}, {"bg": "home", "items": [["boy", 110], ["heart", 200], ["mom", 290]], "text": "قَالَ يُوسُفُ: «سَأَشْكُرُ دَائِمًا وَلَنْ أُضَيِّعَ الطَّعَامَ.»"}], "questions": [{"q": "أَيْنَ جَلَسَتِ العَائِلَةُ؟", "o": ["حَوْلَ المَائِدَةِ", "فِي الحَدِيقَةِ", "عَلَى الشَّاطِئِ"], "a": 0, "why": "جَلَسَتِ العَائِلَةُ حَوْلَ المَائِدَةِ."}, {"q": "مَاذَا قَالَ الأَبُ؟", "o": ["شُكْرًا يَا أُمِّي", "الحَمْدُ لِلَّهِ عَلَى هَذِهِ النِّعْمَةِ", "أَنَا شَبْعَانُ"], "a": 1, "why": "قَالَ الأَبُ: الحَمْدُ لِلَّهِ."}, {"q": "مَاذَا قَرَّرَ يُوسُفُ؟", "o": ["أَنْ يَأْكُلَ أَقَلَّ", "أَنْ يَنَامَ", "أَنْ يَشْكُرَ وَلَا يُضَيِّعَ الطَّعَامَ"], "a": 2, "why": "قَالَ يُوسُفُ: سَأَشْكُرُ دَائِمًا."}], "moral": "نَشْكُرُ اللَّهَ عَلَى نِعَمِهِ."}];
+
+  var f = function (n) { return Math.round(n * 10) / 10; };
+  var OL = 'stroke="#2f2a3a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"';
+  var INK = '#2f2a3a';
+  function P(d, fill, x) { return '<path d="' + d + '" fill="' + fill + '" ' + OL + (x || '') + '/>'; }
+  function C(cx, cy, r, fill, x) { return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" ' + OL + (x || '') + '/>'; }
+  function El(cx, cy, rx, ry, fill, x) { return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="' + fill + '" ' + OL + (x || '') + '/>'; }
+  function R(x, y, w, h, fill, rx, e) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (rx || 0) + '" fill="' + fill + '" ' + OL + (e || '') + '/>'; }
+  function Ln(d, stroke, w) { return '<path d="' + d + '" fill="none" stroke="' + stroke + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+  function Flat(tag, attrs) { return '<' + tag + ' ' + attrs + '/>'; }
+
+  /* ---------- faces ---------- */
+  function eyes(cx, cy, k, m) {
+    var s = '', r = 3.6 * k, ex = 7 * k;
+    [-1, 1].forEach(function (d) {
+      var x = cx + d * ex, rr = m === 'surprised' ? r * 1.3 : r, by = cy - rr - 2 * k;
+      s += '<circle cx="' + f(x) + '" cy="' + cy + '" r="' + f(rr) + '" fill="#fff" stroke="' + INK + '" stroke-width="' + f(0.9 * k) + '"/>';
+      s += '<circle cx="' + f(x + 0.9 * k) + '" cy="' + f(cy + 0.3 * k) + '" r="' + f(rr * 0.55) + '" fill="' + INK + '"/>';
+      if (m === 'sad') s += Ln('M' + f(x + d * 3.5 * k) + ',' + f(by + 0.5 * k) + ' L' + f(x - d * 3.5 * k) + ',' + f(by - 3 * k), INK, f(1.3 * k));
+      else if (m === 'angry') s += Ln('M' + f(x + d * 3.5 * k) + ',' + f(by - 2 * k) + ' L' + f(x - d * 3.5 * k) + ',' + f(by + 1.5 * k), INK, f(1.5 * k));
+      else if (m === 'surprised') s += Ln('M' + f(x - 3.5 * k) + ',' + f(by - 1 * k) + ' Q' + f(x) + ',' + f(by - 4 * k) + ' ' + f(x + 3.5 * k) + ',' + f(by - 1 * k), INK, f(1.2 * k));
+    });
+    return s;
+  }
+  function mouth(cx, cy, k, m) {
+    if (m === 'sad') return Ln('M' + f(cx - 4 * k) + ',' + f(cy + 3 * k) + ' Q' + f(cx) + ',' + f(cy - 2 * k) + ' ' + f(cx + 4 * k) + ',' + f(cy + 3 * k), INK, f(1.4 * k));
+    if (m === 'surprised') return '<ellipse cx="' + f(cx) + '" cy="' + f(cy + k) + '" rx="' + f(2.4 * k) + '" ry="' + f(3.2 * k) + '" fill="#5a1f2b" stroke="' + INK + '" stroke-width="' + f(k) + '"/>';
+    if (m === 'angry') return Ln('M' + f(cx - 4 * k) + ',' + f(cy + 2 * k) + ' L' + f(cx + 4 * k) + ',' + f(cy + 0.5 * k), INK, f(1.6 * k));
+    return '<path d="M' + f(cx - 4.5 * k) + ',' + f(cy) + ' Q' + f(cx) + ',' + f(cy + 6 * k) + ' ' + f(cx + 4.5 * k) + ',' + f(cy) + 'Z" fill="#fff" stroke="' + INK + '" stroke-width="' + f(1.2 * k) + '" stroke-linejoin="round"/>';
+  }
+  function face(cx, cy, m, k) {
+    k = k || 1; m = m || 'happy';
+    var s = eyes(cx, cy, k, m) + mouth(cx + k, cy + 8 * k, k, m);
+    if (m === 'happy') {
+      s += '<circle cx="' + f(cx - 11 * k) + '" cy="' + f(cy + 5 * k) + '" r="' + f(2.8 * k) + '" fill="#ff8fa3" opacity=".6"/>';
+      s += '<circle cx="' + f(cx + 12 * k) + '" cy="' + f(cy + 5 * k) + '" r="' + f(2.8 * k) + '" fill="#ff8fa3" opacity=".6"/>';
+    }
+    return s;
+  }
+
+  /* ---------- people ---------- */
+  function human(m, o) {
+    var skin = o.skin || '#e3ad7d', s = '';
+    s += El(-7, -3, 8, 4, '#5b3a29') + El(9, -3, 8, 4, '#5b3a29');
+    if (o.head === 'pigtails') s += C(-19, -76, 7, o.hair) + C(19, -76, 7, o.hair);
+    if (o.type === 'dish') {
+      s += P('M-15,-64 Q-18,-30 -21,-7 Q0,-2 21,-7 Q18,-30 15,-64 Q0,-70 -15,-64Z', o.robe);
+      s += P('M-5,-66 L0,-55 L5,-66Z', '#dfe5ee');
+      s += Ln('M0,-55 L0,-38', '#aab4c4', 1.5);
+      s += El(-18, -46, 6, 15, o.robe, ' transform="rotate(8 -18 -46)"') + El(18, -46, 6, 15, o.robe, ' transform="rotate(-8 18 -46)"');
+      s += C(-21, -31, 4.5, skin) + C(21, -31, 4.5, skin);
+    } else if (o.type === 'dress') {
+      s += P('M-13,-62 Q-12,-50 -22,-8 Q0,-2 22,-8 Q12,-50 13,-62 Q0,-68 -13,-62Z', o.robe);
+      s += Ln('M-17,-26 Q0,-19 17,-26', o.robe2, 3.5);
+      s += El(-16, -48, 4, 12, skin, ' transform="rotate(10 -16 -48)"') + El(16, -48, 4, 12, skin, ' transform="rotate(-10 16 -48)"');
+    } else {
+      s += P('M-17,-62 Q-24,-30 -27,-6 Q0,0 27,-6 Q24,-30 17,-62Z', o.robe);
+      s += El(-22, -42, 6, 17, o.robe, ' transform="rotate(8 -22 -42)"') + El(22, -42, 6, 17, o.robe, ' transform="rotate(-8 22 -42)"');
+      s += C(-25, -26, 4.5, skin) + C(25, -26, 4.5, skin);
+    }
+    if (o.head === 'hijab') {
+      s += P('M-22,-74 Q-24,-106 0,-106 Q24,-106 22,-74 Q23,-60 15,-54 L-15,-54 Q-23,-60 -22,-74Z', o.hij);
+      s += El(2, -79, 13.5, 15, skin);
+      s += Ln('M-12,-88 Q2,-96 14,-88', o.hij2 || o.hij, 3);
+      s += face(3, -79, m, 0.95);
+      if (o.glasses) s += '<circle cx="-4" cy="-79" r="6" fill="none" stroke="' + INK + '" stroke-width="1.3"/><circle cx="10" cy="-79" r="6" fill="none" stroke="' + INK + '" stroke-width="1.3"/>' + Ln('M2,-79 L4,-79', INK, 1.3);
+    } else {
+      s += C(-16, -80, 3, skin) + C(16, -80, 3, skin);
+      s += C(0, -80, 16, skin);
+      if (o.head === 'pigtails') {
+        s += P('M-17,-80 C-18,-106 18,-106 17,-80 Q10,-94 0,-94 Q-10,-94 -17,-80Z', o.hair);
+        s += P('M-23,-88 L-15,-84 L-22,-78Z', '#ff5d8f') + P('M23,-88 L15,-84 L22,-78Z', '#ff5d8f');
+      } else {
+        s += P('M-17,-82 C-18,-108 18,-108 17,-82 Q0,-89 -17,-82Z', '#f7f3ea');
+        s += Ln('M-14,-91 Q0,-97 14,-91', '#c9b9a0', 1.6);
+        s += C(-6, -97, 1.4, '#c9b9a0', ' stroke-width="0"') + C(0, -99, 1.4, '#c9b9a0', ' stroke-width="0"') + C(6, -97, 1.4, '#c9b9a0', ' stroke-width="0"');
+      }
+      s += face(3, -79, m, 1);
+      if (o.beard) s += P('M-12,-70 Q0,-52 12,-70 Q8,-62 0,-61 Q-8,-62 -12,-70Z', o.beard) + mouth(4, -72, 0.9, m);
+    }
+    if (o.cane) s += Ln('M30,-34 L33,-4', '#7a4a21', 3.5) + Ln('M30,-34 Q30,-42 36,-40', '#7a4a21', 3.5);
+    if (o.book) s += R(18, -40, 14, 10, '#d94f4f', 2) + Ln('M20,-35 L30,-35', '#fff', 1.2);
+    return s;
+  }
+
+  var KIT = {};
+  KIT.boy = function (m) { return human(m, { type: 'dish', head: 'cap', robe: '#ffffff' }); };
+  KIT.girl = function (m) { return human(m, { type: 'dress', head: 'pigtails', robe: '#ff8fb8', robe2: '#ffd1e3', hair: '#4a2c1f' }); };
+  KIT.mom = function (m) { return human(m, { type: 'abaya', head: 'hijab', robe: '#5b3f8c', hij: '#8e6bd1', hij2: '#a98be0' }); };
+  KIT.dad = function (m) { return human(m, { type: 'dish', head: 'cap', robe: '#e8dcc6', beard: '#3a2a22', skin: '#d99d6c' }); };
+  KIT.grandma = function (m) { return human(m, { type: 'abaya', head: 'hijab', robe: '#1f6f6a', hij: '#3da59c', hij2: '#63c3ba', glasses: 1, skin: '#dba97c' }); };
+  KIT.grandpa = function (m) { return human(m, { type: 'dish', head: 'cap', robe: '#d8c7a8', beard: '#f1f1f1', cane: 1, skin: '#d4a074' }); };
+  KIT.teacher = function (m) { return human(m, { type: 'abaya', head: 'hijab', robe: '#243b63', hij: '#4a86c9', hij2: '#79a9de', book: 1 }); };
+
+  /* ---------- animals ---------- */
+  KIT.rabbit = function (m) {
+    return El(-6, -3, 10, 4, '#e9e9ee') + El(10, -3, 10, 4, '#e9e9ee') + C(-19, -20, 7, '#fff') +
+      El(0, -24, 20, 22, '#eeeef2') + El(2, -84, 5, 15, '#eeeef2', ' transform="rotate(-8 2 -84)"') + El(14, -85, 5, 15, '#eeeef2', ' transform="rotate(8 14 -85)"') +
+      El(2, -84, 2.4, 10, '#ffb3c6', ' stroke-width="0" transform="rotate(-8 2 -84)"') + El(14, -85, 2.4, 10, '#ffb3c6', ' stroke-width="0" transform="rotate(8 14 -85)"') +
+      C(8, -56, 16, '#f4f4f7') + face(12, -57, m, 1) + C(18, -52, 1.8, '#ff8fa3', ' stroke-width="0"');
+  };
+  KIT.cat = function (m) {
+    return Ln('M-22,-16 Q-44,-20 -38,-50', '#f0a04b', 8) + El(0, -24, 24, 18, '#f0a04b') + El(-8, -4, 8, 4, '#f7b86a') + El(12, -4, 8, 4, '#f7b86a') +
+      P('M3,-58 L5,-78 L15,-63Z', '#f0a04b') + P('M18,-63 L28,-78 L29,-58Z', '#f0a04b') + C(15, -50, 15, '#f4aa58') +
+      Ln('M-4,-30 L-4,-20', '#c77a22', 2) + Ln('M3,-31 L3,-21', '#c77a22', 2) + face(18, -52, m, 1) +
+      P('M20,-48 L24,-48 L22,-45Z', '#ff8fa3') + Ln('M24,-45 L34,-47', INK, 1) + Ln('M24,-43 L34,-42', INK, 1);
+  };
+  KIT.dog = function (m) {
+    return Ln('M-24,-30 Q-38,-38 -34,-52', '#a86a3c', 6) + R(-18, -22, 7, 20, '#b97a4a', 3) + R(-4, -22, 7, 20, '#b97a4a', 3) + R(10, -22, 7, 20, '#b97a4a', 3) +
+      El(0, -28, 26, 17, '#b97a4a') + C(22, -48, 14, '#c4865a') + El(13, -46, 5, 11, '#7a4a2a', ' transform="rotate(10 13 -46)"') +
+      El(32, -43, 9, 7, '#e6c3a0') + C(39, -45, 3, INK, ' stroke-width="0"') + face(23, -52, m, 0.95);
+  };
+  KIT.bird = function (m) {
+    return Ln('M-3,-14 L-3,0', '#f08a24', 2.5) + Ln('M5,-14 L5,0', '#f08a24', 2.5) + P('M-14,-30 L-28,-34 L-26,-22Z', '#2f86c1') +
+      El(0, -26, 15, 14, '#4db6e8') + El(-2, -24, 8, 6, '#2f86c1') + C(9, -42, 9, '#4db6e8') + P('M16,-43 L25,-41 L16,-38Z', '#f5a623') + face(10, -44, m, 0.6);
+  };
+  KIT.fish = function (m) {
+    return P('M-18,-14 L-34,-26 L-34,-2Z', '#ff8a2b') + El(0, -14, 22, 12, '#ff9f43') + P('M-4,-24 L2,-32 L8,-24Z', '#ff8a2b') +
+      '<circle cx="12" cy="-17" r="3.4" fill="#fff" stroke="' + INK + '" stroke-width="1"/><circle cx="13" cy="-17" r="1.7" fill="' + INK + '"/>' +
+      (m === 'sad' ? Ln('M16,-9 Q19,-12 22,-9', INK, 1.3) : Ln('M16,-10 Q19,-7 22,-10', INK, 1.3));
+  };
+  KIT.turtle = function (m) {
+    return El(-14, -4, 7, 4, '#78bf6a') + El(14, -4, 7, 4, '#78bf6a') + P('M-26,-8 Q-26,-42 0,-42 Q26,-42 26,-8Z', '#5fae5a') +
+      Ln('M-12,-34 L0,-24 L12,-34 M0,-24 L0,-9 M-20,-18 L-8,-12 M20,-18 L8,-12', '#3f8a3c', 1.6) + C(31, -22, 9, '#8fd17c') + face(33, -24, m, 0.75) + P('M-26,-10 L-34,-6 L-26,-5Z', '#78bf6a');
+  };
+  KIT.camel = function (m) {
+    return R(-26, -46, 8, 46, '#cf9852', 3) + R(-10, -44, 8, 44, '#d9a560', 3) + R(10, -44, 8, 44, '#cf9852', 3) + R(24, -46, 8, 46, '#d9a560', 3) +
+      Ln('M-36,-62 Q-44,-50 -40,-36', '#b8803a', 5) + El(0, -62, 36, 20, '#e0ad66') + El(-6, -84, 14, 12, '#e0ad66') +
+      P('M18,-68 Q38,-76 36,-106 L52,-104 Q50,-76 38,-54Z', '#e0ad66') + El(52, -108, 15, 10, '#e8b872') + El(60, -104, 7, 6, '#f0c88a', ' stroke-width="1"') +
+      C(46, -118, 3, '#e0ad66') + face(50, -110, m, 0.8);
+  };
+  KIT.sheep = function (m) {
+    return R(-16, -22, 6, 22, '#3d3a42', 2) + R(-2, -22, 6, 22, '#3d3a42', 2) + R(10, -22, 6, 22, '#3d3a42', 2) +
+      C(-16, -34, 14, '#fff') + C(0, -42, 16, '#fff') + C(16, -34, 14, '#fff') + C(0, -26, 16, '#fff') + C(-8, -48, 11, '#fff') + C(10, -48, 11, '#fff') +
+      El(26, -42, 11, 13, '#3d3a42') + El(15, -42, 5, 3, '#3d3a42', ' transform="rotate(20 15 -42)"') + face(28, -44, m, 0.8);
+  };
+  KIT.cow = function (m) {
+    return Ln('M-34,-56 Q-46,-48 -42,-30', '#444', 3) + R(-26, -30, 9, 30, '#f4f4f4', 3) + R(-10, -30, 9, 30, '#e6e6e6', 3) + R(8, -30, 9, 30, '#f4f4f4', 3) + R(22, -30, 9, 30, '#e6e6e6', 3) +
+      El(0, -50, 34, 22, '#fafafa') + El(-12, -56, 9, 7, '#3a3a40', ' stroke-width="0"') + El(8, -44, 8, 9, '#3a3a40', ' stroke-width="0"') + El(-2, -30, 6, 4, '#ffb3c6') +
+      P('M30,-80 L33,-90 L37,-80Z', '#f0e4c8') + El(38, -66, 15, 14, '#fafafa') + El(26, -68, 5, 8, '#3a3a40', ' transform="rotate(25 26 -68)"') +
+      El(46, -59, 9, 7, '#ffb3c6') + face(40, -70, m, 0.85);
+  };
+  KIT.duck = function (m) {
+    return Ln('M-4,-8 L-4,0 M6,-8 L6,0', '#f08a24', 3) + P('M-18,-22 L-30,-30 L-22,-14Z', '#f4c21c') + El(0, -20, 20, 14, '#ffd23f') + El(-3, -18, 10, 6, '#f4c21c') +
+      C(14, -40, 10, '#ffd23f') + P('M22,-40 L33,-38 L23,-33Z', '#ff8a1f') + face(15, -42, m, 0.65);
+  };
+  KIT.hen = function (m) {
+    return Ln('M-3,-12 L-3,0 M7,-12 L7,0', '#f08a24', 3) + P('M-20,-30 L-34,-46 L-22,-20Z', '#a4522d') + P('M-20,-34 L-28,-52 L-16,-26Z', '#c1693c') +
+      El(0, -28, 22, 20, '#c1693c') + El(-2, -26, 11, 8, '#a4522d') + C(16, -52, 10, '#c1693c') +
+      C(12, -63, 3.5, '#e53935') + C(17, -64, 3.5, '#e53935') + C(22, -62, 3, '#e53935') + P('M24,-52 L33,-50 L24,-46Z', '#f5a623') + C(22, -45, 3, '#e53935') + face(16, -54, m, 0.6);
+  };
+  KIT.fox = function (m) {
+    return P('M-24,-24 Q-52,-20 -48,-56 Q-40,-36 -24,-34Z', '#e8782f') + P('M-48,-56 Q-42,-44 -40,-40 Q-52,-40 -48,-56Z', '#fff') +
+      R(-16, -22, 6, 22, '#4a3326', 2) + R(-2, -22, 6, 22, '#4a3326', 2) + R(10, -22, 6, 22, '#4a3326', 2) +
+      El(0, -28, 26, 17, '#ee8438') + El(8, -22, 12, 7, '#fff2e0', ' stroke-width="0"') +
+      P('M14,-58 L16,-76 L26,-62Z', '#e8782f') + P('M28,-62 L36,-76 L38,-56Z', '#e8782f') + C(25, -50, 14, '#ee8438') +
+      P('M30,-46 L46,-42 L30,-38Z', '#fff2e0') + C(46, -42, 2.5, INK, ' stroke-width="0"') + face(26, -53, m, 0.9);
+  };
+  KIT.lion = function (m) {
+    return Ln('M-30,-30 Q-46,-34 -44,-52', '#c98a2e', 5) + C(-44, -54, 5, '#b4691f') + R(-18, -24, 8, 24, '#e0a84a', 3) + R(-2, -24, 8, 24, '#d49a3e', 3) + R(14, -24, 8, 24, '#e0a84a', 3) +
+      El(0, -36, 30, 20, '#e8b256') + C(30, -58, 23, '#b4691f') + C(32, -58, 15, '#f0bd5c') + C(22, -76, 5, '#f0bd5c') + C(42, -74, 5, '#f0bd5c') +
+      El(40, -53, 7, 5, '#f7d79a', ' stroke-width="1"') + P('M39,-57 L45,-57 L42,-53Z', '#7a3a1c') + face(32, -60, m, 0.85);
+  };
+  KIT.elephant = function (m) {
+    return Ln('M-38,-60 Q-48,-50 -44,-34', '#8f9bab', 4) + R(-28, -34, 14, 34, '#a9b4c2', 5) + R(-8, -34, 14, 34, '#9ca8b8', 5) + R(12, -34, 14, 34, '#a9b4c2', 5) + R(28, -34, 12, 34, '#9ca8b8', 5) +
+      El(0, -58, 38, 30, '#b4bfcc') + El(24, -86, 16, 20, '#9aa6b6', ' transform="rotate(-10 24 -86)"') + C(40, -82, 20, '#b4bfcc') +
+      P('M54,-76 Q70,-70 66,-44 Q64,-30 58,-32 Q62,-48 56,-62Z', '#b4bfcc') + P('M52,-66 L62,-58 L56,-60Z', '#fff') + face(44, -86, m, 0.95);
+  };
+  KIT.monkey = function (m) {
+    return Ln('M-12,-14 Q-40,-8 -34,-36 Q-32,-44 -26,-40', '#8d5a3b', 5) + El(-8, -5, 9, 5, '#7a4b2f') + El(10, -5, 9, 5, '#7a4b2f') +
+      El(0, -34, 15, 20, '#8d5a3b') + El(2, -30, 9, 12, '#e4c7a0', ' stroke-width="0"') +
+      C(-8, -66, 6, '#8d5a3b') + C(20, -66, 6, '#8d5a3b') + C(6, -66, 14, '#8d5a3b') + El(10, -63, 10, 9, '#f0cfa8') + face(11, -67, m, 0.9);
+  };
+  KIT.mouse = function (m) {
+    return Ln('M-14,-8 Q-34,-6 -30,-22', '#e48fa6', 2.5) + El(0, -14, 15, 11, '#aeb4bf') + El(6, -3, 6, 3, '#dfe3ea') +
+      C(8, -30, 6.5, '#aeb4bf') + C(8, -30, 3.8, '#ffb3c6', ' stroke-width="0"') + C(14, -20, 8.5, '#bcc2cc') +
+      P('M19,-20 L26,-18 L19,-15Z', '#bcc2cc') + C(26, -18, 1.8, '#ff8fa3', ' stroke-width="0"') + face(16, -22, m, 0.55);
+  };
+  KIT.frog = function (m) {
+    return El(-14, -3, 9, 4, '#5eb23d') + El(14, -3, 9, 4, '#5eb23d') + El(0, -16, 18, 14, '#6cc24a') +
+      C(-7, -31, 7, '#6cc24a') + C(9, -31, 7, '#6cc24a') + eyes(1, -31, 0.9, m).replace(/r="3\.6"/g, 'r="3.6"') +
+      mouth(2, -14, 1.5, m) + Ln('M-14,-12 Q2,-6 18,-12', 'rgba(0,0,0,0)', 0);
+  };
+  KIT.owl = function (m) {
+    return Ln('M-5,-6 L-5,0 M7,-6 L7,0', '#f08a24', 3) + P('M-12,-54 L-16,-74 L-2,-58Z', '#9b6b43') + P('M12,-58 L18,-74 L22,-54Z', '#9b6b43') +
+      El(2, -32, 20, 28, '#a9774c') + El(2, -26, 12, 18, '#e8d2b0', ' stroke-width="0"') +
+      El(-12, -32, 6, 14, '#8a5c37', ' transform="rotate(10 -12 -32)"') + El(16, -32, 6, 14, '#8a5c37', ' transform="rotate(-10 16 -32)"') +
+      C(-5, -50, 11, '#fff3de') + C(11, -50, 11, '#fff3de') + eyes(3, -50, 1.45, m).replace(/stroke-width="1.3"/g, 'stroke-width="1.3"') + P('M-1,-44 L7,-44 L3,-37Z', '#f5a623');
+  };
+
+  /* ---------- props ---------- */
+  KIT.tree = function () { return R(-7, -50, 14, 50, '#8a5a2b', 3) + C(0, -76, 28, '#4fae4a') + C(-20, -58, 20, '#5cbc54') + C(20, -58, 20, '#5cbc54') + C(-6, -86, 10, '#6ccb63', ' stroke-width="0"'); };
+  KIT.palm = function () {
+    var leaf = function (rot) { return '<g transform="rotate(' + rot + ' 4 -104)">' + P('M4,-104 Q34,-134 66,-112 Q34,-116 4,-104Z', '#3f9d4a') + '</g>'; };
+    return Ln('M0,0 Q-10,-52 4,-104', '#8a5a2b', 10) + Ln('M-3,-30 L4,-27 M-4,-50 L5,-47 M-3,-70 L5,-66 M0,-88 L6,-84', '#6b4420', 2) +
+      leaf(0) + leaf(-40) + leaf(-80) + '<g transform="scale(-1,1) translate(-8,0)">' + leaf(0) + leaf(-40) + leaf(-80) + '</g>' +
+      C(0, -100, 4, '#c2561e') + C(8, -99, 4, '#d4662a') + C(4, -94, 4, '#c2561e');
+  };
+  KIT.bush = function () { return C(-16, -16, 16, '#4fae4a') + C(14, -16, 16, '#4fae4a') + C(0, -24, 18, '#5cbc54') + C(8, -30, 4, '#ff6b81', ' stroke-width="0"') + C(-10, -24, 3.5, '#ff6b81', ' stroke-width="0"'); };
+  KIT.flower = function () {
+    var s = Ln('M0,0 L0,-34', '#3f9d4a', 3) + P('M0,-12 Q10,-20 14,-12 Q8,-8 0,-12Z', '#5cbc54');
+    [0, 72, 144, 216, 288].forEach(function (a) { s += '<g transform="rotate(' + a + ' 0 -42)">' + El(0, -50, 5.5, 8, '#ff7aa8') + '</g>'; });
+    return s + C(0, -42, 5, '#ffd23f');
+  };
+  KIT.rock = function () { return P('M-26,0 Q-30,-18 -14,-28 Q2,-34 18,-26 Q32,-16 28,0Z', '#9aa1ad') + Ln('M-8,-20 Q0,-24 8,-18', '#c9ced6', 3); };
+  KIT.house = function () {
+    return R(-42, -66, 84, 66, '#ecd9b4', 3) + R(-42, -74, 84, 10, '#dcc597', 2) + R(-40, -82, 10, 8, '#dcc597', 1) + R(-5, -82, 10, 8, '#dcc597', 1) + R(30, -82, 10, 8, '#dcc597', 1) +
+      P('M-12,0 L-12,-30 Q0,-44 12,-30 L12,0Z', '#8a5a2b') + P('M-30,-36 L-30,-52 Q-22,-58 -14,-52 L-14,-36Z', '#7ab6e0') + P('M18,-36 L18,-52 Q26,-58 34,-52 L34,-36Z', '#7ab6e0');
+  };
+  KIT.fence = function () {
+    var s = R(-52, -26, 104, 5, '#b98350', 1) + R(-52, -14, 104, 5, '#b98350', 1);
+    for (var i = 0; i < 6; i++) s += P('M' + (-52 + i * 20.4) + ',0 L' + (-52 + i * 20.4) + ',-30 L' + (-48 + i * 20.4) + ',-36 L' + (-44 + i * 20.4) + ',-30 L' + (-44 + i * 20.4) + ',0Z', '#d59a62');
+    return s;
+  };
+  KIT.carrot = function () { return P('M-6,-26 L0,0 L6,-26Z', '#ff8a2b') + P('M-4,-26 Q-10,-40 -2,-38Z', '#4fae4a') + P('M0,-26 Q0,-44 4,-40Z', '#5cbc54') + P('M4,-26 Q12,-38 8,-34Z', '#4fae4a') + Ln('M-3,-16 L2,-16 M-2,-8 L2,-8', '#d96a14', 1.5); };
+  KIT.apple = function () { return C(-6, -14, 11, '#e53935') + C(6, -14, 11, '#e53935') + El(0, -12, 14, 12, '#e53935', ' stroke-width="0"') + Ln('M0,-24 L2,-32', '#6b4420', 2.5) + P('M2,-30 Q12,-38 14,-28 Q6,-26 2,-30Z', '#4fae4a') + C(-6, -18, 2.5, '#ff8a80', ' stroke-width="0"'); };
+  KIT.dates = function () {
+    return P('M-22,-14 Q-20,0 -8,0 L8,0 Q20,0 22,-14Z', '#8a5a2b') + El(-10, -17, 6, 4, '#9c4a1a') + El(0, -20, 6, 4, '#b85c22') + El(10, -17, 6, 4, '#9c4a1a') + El(-4, -14, 6, 4, '#b85c22') + El(6, -13, 6, 4, '#9c4a1a');
+  };
+  KIT.ball = function () { return C(0, -16, 16, '#ff5252') + P('M-16,-16 Q0,-8 16,-16 Q8,-2 -2,0 Q-14,-4 -16,-16Z', '#fff', ' stroke-width="0"') + C(0, -16, 16, 'none') + Ln('M-6,-30 Q-2,-16 -8,-3', INK, 1.4); };
+  KIT.book = function () { return R(-18, -22, 36, 22, '#3f7fd4', 3) + R(-15, -19, 30, 16, '#fff7e0', 1) + Ln('M0,-19 L0,-3', '#c9b98a', 1.4) + Ln('M-11,-14 L-4,-14 M4,-14 L11,-14', '#c9b98a', 1.2); };
+  KIT.basket = function () { return Ln('M-18,-18 Q0,-46 18,-18', '#8a5a2b', 4) + P('M-22,-18 L-16,0 L16,0 L22,-18Z', '#c98b4a') + Ln('M-18,-12 L18,-12 M-16,-6 L16,-6', '#8a5a2b', 1.4); };
+  KIT.boat = function () {
+    return Ln('M0,-12 L0,-62', '#6b4420', 3) + P('M3,-60 Q26,-40 30,-16 L3,-16Z', '#fff') + P('M-3,-54 L-22,-16 L-3,-16Z', '#ffd3d3') +
+      P('M-34,-14 L34,-14 L24,0 L-24,0Z', '#c0392b') + Ln('M-30,-8 L30,-8', '#fff', 2);
+  };
+  KIT.kite = function () { return Ln('M0,0 Q-8,18 6,32 Q16,44 4,56', '#7a7a8a', 1.5) + P('M0,-36 L-20,-18 L0,0 L20,-18Z', '#ff5252') + P('M0,-36 L20,-18 L0,-18Z', '#ffd23f') + P('M0,0 L-20,-18 L0,-18Z', '#4db6e8') + Ln('M0,-36 L0,0 M-20,-18 L20,-18', INK, 1.2); };
+  KIT.balloon = function () { return Ln('M0,-4 Q6,14 -2,28', '#7a7a8a', 1.4) + El(0, -36, 18, 24, '#ff5d8f') + P('M-4,-12 L4,-12 L0,-8Z', '#ff5d8f') + El(-7, -44, 4, 7, '#ffb3cc', ' stroke-width="0"'); };
+  KIT.cake = function () {
+    return R(-24, -16, 48, 16, '#d28a5a', 4) + R(-20, -30, 40, 14, '#ffb3c6', 4) + Ln('M-20,-30 Q-14,-24 -8,-30 Q-2,-24 4,-30 Q10,-24 16,-30', '#fff', 3) +
+      R(-2, -42, 4, 12, '#4db6e8', 1) + P('M0,-52 Q-4,-46 0,-43 Q4,-46 0,-52Z', '#ffb02e') + C(-12, -22, 2.4, '#e53935', ' stroke-width="0"') + C(10, -22, 2.4, '#e53935', ' stroke-width="0"');
+  };
+  KIT.heart = function () { return P('M0,0 C-30,-22 -22,-42 -10,-38 C-4,-36 0,-30 0,-26 C0,-30 4,-36 10,-38 C22,-42 30,-22 0,0Z', '#ff4d6d'); };
+  KIT.star = function () {
+    var pts = [];
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 9 : 22;
+      pts.push(f(Math.cos(a) * r) + ',' + f(-24 + Math.sin(a) * r));
+    }
+    return '<polygon points="' + pts.join(' ') + '" fill="#ffd23f" ' + OL + '/>';
+  };
+  KIT.umbrella = function () { return Ln('M0,0 L0,-44', '#6b4420', 3) + Ln('M0,0 Q6,4 9,-2', '#6b4420', 3) + P('M-34,-44 Q-30,-74 0,-76 Q30,-74 34,-44 Q26,-50 17,-44 Q8,-50 0,-44 Q-8,-50 -17,-44 Q-26,-50 -34,-44Z', '#e5405e') + P('M0,-76 Q-6,-60 -8,-46 Q-2,-48 0,-44 Q2,-48 8,-46 Q6,-60 0,-76Z', '#ffd23f'); };
+  KIT.rainbow = function () {
+    var cols = ['#e53935', '#ff9800', '#ffd23f', '#4fae4a', '#4db6e8', '#7e57c2'], s = '';
+    cols.forEach(function (c, i) { var r = 80 - i * 9; s += '<path d="M' + (-r) + ',0 A' + r + ',' + r + ' 0 0 1 ' + r + ',0" fill="none" stroke="' + c + '" stroke-width="9.5"/>'; });
+    return s;
+  };
+  KIT.lantern = function () {
+    return Ln('M0,-46 Q0,-54 -6,-56', '#6b4420', 2.5) + R(-8, -46, 16, 5, '#8a5a2b', 2) + P('M-12,-41 L12,-41 L14,-10 L-14,-10Z', '#ffd23f') + R(-8, -41, 16, 31, '#ffe98a', 2, ' stroke-width="1"') +
+      Ln('M-8,-41 L-8,-10 M8,-41 L8,-10', INK, 1.2) + R(-15, -10, 30, 6, '#8a5a2b', 2) + R(-4, -4, 8, 4, '#6b4420', 1);
+  };
+  KIT.table = function () { return R(-36, -44, 72, 7, '#b98350', 3) + R(-30, -37, 6, 37, '#a06a3a', 1) + R(24, -37, 6, 37, '#a06a3a', 1); };
+  KIT.bed = function () { return R(-40, -26, 80, 22, '#5aa0e0', 5) + R(-40, -10, 80, 10, '#8a5a2b', 3) + R(-44, -40, 8, 40, '#8a5a2b', 3) + El(-28, -30, 14, 7, '#fff') + R(-14, -30, 54, 8, '#7bb8ec', 4); };
+  KIT.egg = function () { return P('M0,0 Q-14,0 -14,-14 Q-14,-30 0,-30 Q14,-30 14,-14 Q14,0 0,0Z', '#fff7e6') + C(-4, -18, 2, '#e0c9a0', ' stroke-width="0"') + C(5, -10, 2, '#e0c9a0', ' stroke-width="0"'); };
+  KIT.nest = function () { return P('M-26,-10 Q-22,0 0,0 Q22,0 26,-10Z', '#a8743d') + El(-8, -14, 8, 11, '#fff7e6') + El(8, -14, 8, 11, '#fff7e6') + Ln('M-26,-10 Q0,-4 26,-10', '#6b4420', 2.5) + Ln('M-18,-4 L-10,-8 M10,-8 L18,-4', '#6b4420', 2); };
+  KIT.bone = function () { return C(-14, -9, 5, '#fff') + C(-14, -1, 5, '#fff') + C(14, -9, 5, '#fff') + C(14, -1, 5, '#fff') + R(-14, -8, 28, 7, '#fff', 3); };
+  KIT.key = function () { return C(0, -24, 8, '#ffd23f') + C(0, -24, 3.2, '#fff') + R(-2.5, -16, 5, 16, '#ffd23f', 1) + R(2.5, -6, 6, 3.4, '#ffd23f', 1) + R(2.5, -12, 4.5, 3.4, '#ffd23f', 1); };
+  KIT.backpack = function () { return R(-18, -42, 36, 42, '#3f7fd4', 10) + R(-12, -22, 24, 16, '#2f6bb8', 5) + Ln('M-6,-14 L6,-14', '#fff', 2) + Ln('M-18,-30 Q-24,-22 -18,-12 M18,-30 Q24,-22 18,-12', INK, 2.4) + Ln('M-8,-42 Q0,-52 8,-42', '#2f6bb8', 4); };
+  KIT.cloud = function () { return '<g fill="#fff" ' + OL + '><ellipse cx="0" cy="-10" rx="30" ry="11"/><ellipse cx="-12" cy="-18" rx="14" ry="12"/><ellipse cx="8" cy="-22" rx="16" ry="13"/></g><ellipse cx="0" cy="-10" rx="29" ry="10" fill="#fff"/>'; };
+  KIT.gift = function () { return R(-18, -28, 36, 28, '#ff6b81', 3) + R(-18, -34, 36, 8, '#ff4d6d', 3) + R(-4, -34, 8, 34, '#ffd23f', 0) + P('M0,-34 Q-14,-46 -8,-38 Q-2,-34 0,-34 Q2,-34 8,-38 Q14,-46 0,-34Z', '#ffd23f'); };
+  KIT.shell = function () { return P('M0,0 Q-22,-4 -20,-18 Q-14,-30 0,-28 Q14,-30 20,-18 Q22,-4 0,0Z', '#ffb7c5') + Ln('M0,-2 L0,-27 M-8,-3 L-12,-24 M8,-3 L12,-24', '#e58aa0', 1.5); };
+  KIT.bucket = function () { return Ln('M-14,-24 Q0,-44 14,-24', '#7a7a8a', 2.5) + P('M-18,-26 L-14,0 L14,0 L18,-26Z', '#4db6e8') + R(-19, -29, 38, 6, '#3a9ad0', 2); };
+
+  var DEF = {
+    boy: { s: 1, c: 1 }, girl: { s: 1, c: 1 }, mom: { s: 1.12, c: 1 }, dad: { s: 1.2, c: 1 }, grandma: { s: 1.05, c: 1 }, grandpa: { s: 1.1, c: 1 }, teacher: { s: 1.15, c: 1 },
+    rabbit: { c: 1 }, cat: { c: 1 }, dog: { c: 1 }, bird: { c: 1 }, fish: { c: 1 }, turtle: { c: 1 }, camel: { c: 1 }, sheep: { c: 1 }, cow: { c: 1 }, duck: { c: 1 }, hen: { c: 1 },
+    fox: { c: 1 }, lion: { c: 1 }, elephant: { c: 1 }, monkey: { c: 1 }, mouse: { c: 1 }, frog: { c: 1 }, owl: { c: 1 },
+    kite: { y: 105 }, balloon: { y: 125 }, star: { y: 100 }, heart: { y: 108 }, cloud: { y: 72 }, rainbow: { y: 178 },
+    dates: { s: 1.5 }, ball: { s: 1.4 }, book: { s: 1.5 }, basket: { s: 1.4 }, apple: { s: 1.5 }, carrot: { s: 1.6 }, egg: { s: 1.5 }, nest: { s: 1.4 },
+    bone: { s: 1.5 }, key: { s: 1.5 }, shell: { s: 1.5 }, bucket: { s: 1.5 }, gift: { s: 1.4 }, cake: { s: 1.3 }, flower: { s: 1.3 }, lantern: { s: 1.3 },
+    table: { s: 1.2 }, bed: { s: 1.1 }, backpack: { s: 1.3 }, rock: { s: 1.2 }
+  };
+
+  /* ---------- backgrounds ---------- */
+  var SUN = '<circle cx="335" cy="52" r="34" fill="#ffd54a" opacity=".3"/><circle cx="335" cy="52" r="25" fill="#ffd54a"/>';
+  var CLOUDS = '<g fill="#fff" opacity=".95"><ellipse cx="70" cy="48" rx="30" ry="12"/><ellipse cx="92" cy="40" rx="22" ry="12"/><ellipse cx="190" cy="30" rx="28" ry="10"/><ellipse cx="210" cy="24" rx="18" ry="10"/></g>';
+  function dots(list, rr) { return list.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (rr || 2.4) + '" fill="' + p[2] + '"/>'; }).join(''); }
+  var BGS = {
+    meadow: { gy: 235, by: 185, d: function () {
+      return '<rect width="400" height="260" fill="#bfe6ff"/>' + SUN + CLOUDS + '<ellipse cx="80" cy="165" rx="170" ry="42" fill="#92d86a"/><ellipse cx="340" cy="168" rx="170" ry="46" fill="#7fcf5a"/><rect y="160" width="400" height="100" fill="#86d15e"/><path d="M0,212 Q100,200 200,212 T400,212 V260 H0Z" fill="#7bc653"/>' +
+        dots([[40, 200, '#ff6b81'], [120, 226, '#ffd23f'], [250, 205, '#fff'], [310, 230, '#ff6b81'], [370, 208, '#ffd23f'], [190, 250, '#fff']]); } },
+    forest: { gy: 235, by: 185, d: function () {
+      var t = ''; [20, 80, 150, 230, 300, 370].forEach(function (x, i) { var h = 70 + (i % 3) * 14; t += '<path d="M' + (x - 30) + ',170 L' + x + ',' + (170 - h) + ' L' + (x + 30) + ',170Z" fill="' + (i % 2 ? '#2f7d4a' : '#3a8f55') + '"/>'; });
+      return '<rect width="400" height="260" fill="#b7e0cf"/>' + '<circle cx="320" cy="48" r="22" fill="#fff3b0" opacity=".9"/>' + t + '<rect y="165" width="400" height="95" fill="#5dae4e"/><path d="M0,214 Q100,202 200,214 T400,214 V260 H0Z" fill="#4f9c43"/>' + dots([[60, 232, '#8a5a2b'], [300, 224, '#c97b3a'], [210, 250, '#8a5a2b']], 3); } },
+    sea: { gy: 240, by: 205, water: 150, d: function () {
+      return '<rect width="400" height="260" fill="#bfe9ff"/>' + SUN + CLOUDS + '<rect y="110" width="400" height="82" fill="#3fb6e8"/><path d="M0,128 q20,-8 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0" fill="none" stroke="#8fdcf7" stroke-width="3"/><path d="M0,156 q20,-8 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0" fill="none" stroke="#8fdcf7" stroke-width="3" opacity=".8"/>' +
+        '<path d="M0,186 Q100,176 200,186 T400,186 V260 H0Z" fill="#f3dca0"/><rect y="200" width="400" height="60" fill="#f3dca0"/>' + dots([[60, 232, '#e2c680'], [180, 250, '#e2c680'], [320, 226, '#e2c680']], 3); } },
+    desert: { gy: 235, by: 190, d: function () {
+      return '<rect width="400" height="260" fill="#ffe3b3"/><circle cx="320" cy="58" r="40" fill="#ffc86b" opacity=".5"/><circle cx="320" cy="58" r="28" fill="#ffb347"/><ellipse cx="100" cy="178" rx="190" ry="46" fill="#f2c777"/><ellipse cx="350" cy="182" rx="170" ry="40" fill="#e8b45f"/><rect y="178" width="400" height="82" fill="#efc374"/><path d="M0,220 Q100,208 200,220 T400,220 V260 H0Z" fill="#e8b865"/>'; } },
+    oasis: { gy: 235, by: 188, d: function () {
+      return '<rect width="400" height="260" fill="#c6eaff"/>' + SUN + '<path d="M0,170 L60,112 L110,150 L170,98 L240,160 L300,120 L400,170Z" fill="#b79a7a"/><path d="M170,98 L196,122 L178,118 L168,132 L150,118Z" fill="#d0b695"/><rect y="165" width="400" height="95" fill="#e3cf92"/><ellipse cx="72" cy="214" rx="62" ry="17" fill="#4fb7e6"/><ellipse cx="72" cy="211" rx="48" ry="9" fill="#8fdcf7" opacity=".7"/><ellipse cx="72" cy="226" rx="78" ry="12" fill="#86c860" opacity=".8"/>' +
+        '<path d="M330,190 Q326,170 332,150" stroke="#8a5a2b" stroke-width="5" fill="none"/><path d="M332,150 Q350,136 366,148 Q350,146 332,150Z M332,150 Q316,136 298,148 Q316,146 332,150Z" fill="#3f9d4a"/>'; } },
+    home: { gy: 240, by: 218, d: function () {
+      return '<rect width="400" height="260" fill="#cfe8f7"/><rect y="196" width="400" height="64" fill="#d9a56a"/><path d="M0,196 H400" stroke="#b8844a" stroke-width="3"/><path d="M0,222 H400 M0,244 H400 M90,196 L70,260 M220,196 L212,260 M330,196 L346,260" stroke="#c18e55" stroke-width="2" fill="none"/>' +
+        '<rect x="40" y="40" width="96" height="84" rx="6" fill="#9fd8ff" stroke="#8a5a2b" stroke-width="6"/><path d="M88,40 V124 M40,82 H136" stroke="#8a5a2b" stroke-width="4"/><path d="M34,36 q16,40 6,92 H20 V36Z M142,36 q-16,40 -6,92 H156 V36Z" fill="#ff8fa3"/>' +
+        '<circle cx="300" cy="62" r="26" fill="#fff" stroke="#6b4420" stroke-width="5"/><path d="M300,62 V46 M300,62 L312,68" stroke="#2f2a3a" stroke-width="3" stroke-linecap="round"/><rect x="226" y="40" width="46" height="58" rx="4" fill="#ffd9a0" stroke="#8a5a2b" stroke-width="4"/><circle cx="249" cy="62" r="9" fill="#ff8fa3"/><path d="M236,90 Q249,74 262,90Z" fill="#4fae4a"/>' +
+        '<ellipse cx="200" cy="230" rx="110" ry="16" fill="#e5565f" opacity=".9"/><ellipse cx="200" cy="230" rx="84" ry="11" fill="#fff" opacity=".5"/>'; } },
+    school: { gy: 240, by: 218, d: function () {
+      return '<rect width="400" height="260" fill="#fdf0b8"/><rect y="196" width="400" height="64" fill="#c9a074"/><path d="M0,196 H400 M0,226 H400" stroke="#a9825a" stroke-width="2"/>' +
+        '<rect x="70" y="26" width="260" height="128" rx="6" fill="#2f6f55" stroke="#8a5a2b" stroke-width="8"/><rect x="70" y="150" width="260" height="8" fill="#8a5a2b"/><text x="270" y="86" font-size="46" fill="#fff" text-anchor="middle" font-family="Noto Naskh Arabic, serif" font-weight="700">أ ب</text><path d="M100,110 Q130,100 160,112 T220,106" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/><path d="M100,132 H190" stroke="#fff" stroke-width="3" opacity=".8"/>' +
+        '<circle cx="36" cy="40" r="20" fill="#fff" stroke="#6b4420" stroke-width="4"/><path d="M36,40 V28 M36,40 L45,46" stroke="#2f2a3a" stroke-width="2.5" stroke-linecap="round"/><rect x="352" y="30" width="34" height="46" rx="3" fill="#ffd9a0" stroke="#8a5a2b" stroke-width="3"/>'; } },
+    garden: { gy: 235, by: 182, d: function () {
+      var fl = ''; [[30, 168, '#ff6b81'], [78, 174, '#ffd23f'], [140, 170, '#fff'], [220, 172, '#ff6b81'], [290, 168, '#ffd23f'], [350, 174, '#fff'], [60, 240, '#ff6b81'], [330, 244, '#ffd23f']].forEach(function (p) { fl += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4.5" fill="' + p[2] + '"/>'; });
+      return '<rect width="400" height="260" fill="#c6ecff"/>' + SUN + CLOUDS + '<rect y="116" width="400" height="48" rx="14" fill="#3f9d4a"/><path d="M0,128 q18,-14 36,0 t36,0 t36,0 t36,0 t36,0 t36,0 t36,0 t36,0 t36,0 t36,0 t36,0" fill="#4fae4a"/><rect y="150" width="400" height="110" fill="#8ad66b"/><path d="M0,214 Q100,202 200,214 T400,214 V260 H0Z" fill="#7bc653"/>' + fl; } },
+    farm: { gy: 235, by: 185, d: function () {
+      return '<rect width="400" height="260" fill="#c0e8ff"/>' + SUN + CLOUDS + '<ellipse cx="330" cy="166" rx="150" ry="36" fill="#7fcf5a"/><rect x="40" y="96" width="92" height="72" fill="#c0392b" stroke="#7a2118" stroke-width="3"/><path d="M34,98 L86,60 L138,98Z" fill="#a82e22" stroke="#7a2118" stroke-width="3"/><rect x="66" y="122" width="40" height="46" fill="#fff" stroke="#7a2118" stroke-width="3"/><path d="M66,122 L106,168 M106,122 L66,168" stroke="#7a2118" stroke-width="3"/><rect y="160" width="400" height="100" fill="#9ad15f"/><path d="M0,214 Q100,202 200,214 T400,214 V260 H0Z" fill="#8bc552"/>'; } },
+    night: { gy: 235, by: 188, d: function () {
+      var st = ''; [[30, 30], [80, 64], [130, 24], [190, 52], [250, 28], [290, 70], [360, 36], [60, 110], [380, 100], [160, 100]].forEach(function (p) { st += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2" fill="#fff"/>'; });
+      return '<rect width="400" height="260" fill="#1d2b5a"/>' + st + '<circle cx="320" cy="56" r="28" fill="#fff3b0"/><circle cx="332" cy="48" r="24" fill="#1d2b5a"/><ellipse cx="90" cy="176" rx="190" ry="40" fill="#24527a"/><rect y="172" width="400" height="88" fill="#2c6a4a"/><path d="M0,216 Q100,204 200,216 T400,216 V260 H0Z" fill="#24593d"/>'; } },
+    pond: { gy: 238, by: 185, water: 205, d: function () {
+      return '<rect width="400" height="260" fill="#c4ecff"/>' + SUN + CLOUDS + '<ellipse cx="90" cy="162" rx="180" ry="40" fill="#92d86a"/><ellipse cx="330" cy="166" rx="170" ry="40" fill="#7fcf5a"/><rect y="160" width="400" height="100" fill="#86d15e"/>' +
+        '<ellipse cx="200" cy="206" rx="170" ry="38" fill="#3fa8d8"/><ellipse cx="200" cy="203" rx="158" ry="32" fill="#4fb7e6"/><path d="M90,200 q10,-5 20,0 M260,212 q10,-5 20,0 M200,196 q10,-5 20,0" stroke="#bdeeff" stroke-width="2.5" fill="none"/>' +
+        '<path d="M0,236 Q100,224 200,236 T400,236 V260 H0Z" fill="#6cc24a"/><path d="M28,168 L28,140 M34,168 L36,136 M366,170 L366,142 M372,170 L368,138" stroke="#3f8a3c" stroke-width="3"/>'; } }
+  };
+
+  /* ---------- scenes ---------- */
+  function sceneSVG(sc) {
+    var bg = BGS[sc.bg] || BGS.meadow;
+    var out = '<svg viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">' + bg.d();
+    var items = (sc.items || []).filter(function (it) { return KIT[it[0]]; });
+    var order = items.filter(function (it) { return it[2] && it[2].b; }).concat(items.filter(function (it) { return !(it[2] && it[2].b); }));
+    order.forEach(function (it) {
+      var name = it[0], x = Math.max(30, Math.min(370, it[1] || 200)), o = it[2] || {}, def = DEF[name] || {};
+      var back = !!o.b, sc2 = (def.s || 1) * (o.s || 1) * (back ? 0.72 : 1), y;
+      if (o.y != null) y = o.y;
+      else if (def.y != null) y = def.y;
+      else if (name === 'fish' && bg.water != null) y = bg.water;
+      else if (name === 'boat') y = bg.water != null ? (bg.water === 150 ? 160 : bg.water) : bg.gy;
+      else y = back ? bg.by : bg.gy;
+      var flip = def.c ? x > 200 : false;
+      if (o.f) flip = !flip;
+      out += '<g transform="translate(' + x + ',' + y + ') scale(' + f(sc2 * (flip ? -1 : 1)) + ',' + f(sc2) + ')">' + KIT[name](o.m || 'happy') + '</g>';
+    });
+    return out + '</svg>';
+  }
+
+  /* ---------- helpers ---------- */
+  function $(s) { return document.querySelector(s); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function btn(cls, label) { var b = document.createElement('button'); b.type = 'button'; b.className = cls || ''; if (label != null) b.textContent = label; return b; }
+  var nf = new Intl.NumberFormat('ar-EG');
+  var ICONS = {
+    speaker: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    stop: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>',
+    left: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+    right: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    redo: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/></svg>'
+  };
+  function ico(n) { var s = el('span', 'ico'); s.innerHTML = ICONS[n]; return s; }
+  function bigBtn(cls, icon, label, fn) { var b = btn(cls); if (icon) b.append(ico(icon)); b.append(el('span', null, label)); b.addEventListener('click', fn); return b; }
+  var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 14.9,8.9 21.8,9.7 16.6,14.4 18.1,21.2 12,17.7 5.9,21.2 7.4,14.4 2.2,9.7 9.1,8.9" fill="FILL" stroke="STROKE" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  function starEl(on, cls) { var s = el('span', cls || 'ico'); s.innerHTML = STAR.replace('FILL', on ? 'var(--accent)' : 'none').replace('STROKE', on ? '#c98a00' : 'var(--line)'); return s; }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  /* progress (per viewer, in this browser) */
+  var SAVE = {};
+  try { SAVE = JSON.parse(localStorage.getItem('hakaya-stars') || '{}') || {}; } catch (e) { SAVE = {}; }
+  function saveStars(id, n) {
+    if (!(SAVE[id] >= n)) SAVE[id] = n;
+    try { localStorage.setItem('hakaya-stars', JSON.stringify(SAVE)); } catch (e) {}
+  }
+  function totalStars() { var t = 0; Object.keys(SAVE).forEach(function (k) { t += SAVE[k] | 0; }); return t; }
+
+  /* ---------- speech ---------- */
+  var tts = { ok: ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window), voice: null, loaded: false, dismissed: false, token: 0 };
+  function pickVoice() {
+    if (!tts.ok) return;
+    var vs = []; try { vs = speechSynthesis.getVoices() || []; } catch (e) {}
+    var ar = vs.filter(function (v) { return /^ar/i.test(v.lang); });
+    tts.voice = ar.filter(function (v) { return /SA/i.test(v.lang); })[0] || ar[0] || null;
+    if (vs.length) tts.loaded = true;
+    updateNotice();
+  }
+  function updateNotice() {
+    var n = $('#notice'), t = $('#notice-text');
+    if (!tts.ok) { t.textContent = 'هذا المتصفح لا يدعم الصوت، لذلك لن تسمع القراءة. جرّب متصفحًا آخر.'; n.hidden = false; }
+    else if (tts.loaded && !tts.voice && !tts.dismissed) { t.textContent = 'لا يوجد صوت عربي في جهازك، فقد لا تُنطق القصة بوضوح. أضف صوتًا عربيًا من إعدادات اللغة والصوت.'; n.hidden = false; }
+    else n.hidden = true;
+  }
+  function say(text) {
+    return new Promise(function (res) {
+      if (!tts.ok) { res(); return; }
+      try {
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = tts.voice ? tts.voice.lang : 'ar-SA'; if (tts.voice) u.voice = tts.voice;
+        u.rate = 0.75; u.pitch = 1.05; u.onend = res; u.onerror = res;
+        speechSynthesis.speak(u);
+      } catch (e) { res(); }
+    });
+  }
+  function stopSpeech() { tts.token++; if (tts.ok) { try { speechSynthesis.cancel(); } catch (e) {} } }
+  function speakOne(t) { stopSpeech(); return say(t); }
+  function clean(t) { return t.replace(/[«»"]/g, ''); }
+
+  /* ---------- text ---------- */
+  function sentences(text) {
+    var m = text.match(/[^.!؟?]+[.!؟?]+[«»"]*\s*/g) || [];
+    var used = m.join('').length;
+    if (used < text.trim().length) m.push(text.slice(used));
+    return m.map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+
+  /* ---------- state ---------- */
+  var S = { v: 'lib', filter: 0, story: null, scene: 0, seen: {}, narrating: false, Q: null };
+  var view = $('#view');
+  var byId = {};
+  function sid(id) { for (var i = 0; i < STORIES.length; i++) if (STORIES[i].id === id) return STORIES[i]; return null; }
+
+  function updateTotal() {
+    var t = $('#total'), n = totalStars();
+    t.hidden = n === 0;
+    t.replaceChildren(starEl(true), el('span', null, nf.format(n)));
+    t.setAttribute('aria-label', 'مجموع نجومك ' + nf.format(n));
+  }
+  function go(v) { stopNar(); stopSpeech(); S.v = v; render(); window.scrollTo(0, 0); }
+  function render() {
+    updateTotal();
+    var root = el('div');
+    if (S.v === 'lib') drawLib(root); else if (S.v === 'read') drawRead(root); else if (S.v === 'quiz') drawQuiz(root); else drawDone(root);
+    view.replaceChildren(root);
+  }
+
+  /* library */
+  function lvlEl(n) { var l = el('span', 'lvl'); l.setAttribute('aria-label', 'المستوى ' + nf.format(n)); for (var i = 1; i <= 3; i++) l.append(el('i', i <= n ? 'on' : '')); l.append(el('span', null, 'المستوى ' + nf.format(n))); return l; }
+  function drawLib(root) {
+    var hero = el('section', 'hero');
+    hero.append(el('h1', null, 'اختر حكاية واقرأها'), el('p', null, 'اقرأ القصة أو اسمعها، ثم أجب عن الأسئلة واجمع النجوم.'));
+    var fl = el('div', 'filters');
+    [['الكل', 0], ['المستوى ١', 1], ['المستوى ٢', 2], ['المستوى ٣', 3]].forEach(function (p) {
+      var b = btn('fchip', p[0]); b.setAttribute('aria-pressed', S.filter === p[1]);
+      b.addEventListener('click', function () { S.filter = p[1]; render(); });
+      fl.append(b);
+    });
+    var grid = el('div', 'grid');
+    STORIES.filter(function (s) { return !S.filter || s.level === S.filter; }).forEach(function (s) {
+      var c = btn('card'); c.setAttribute('aria-label', s.title);
+      var th = el('span', 'thumb'); th.innerHTML = sceneSVG(s.scenes[0]);
+      var body = el('span', 'cbody');
+      body.append(el('span', 'ctitle', s.title));
+      var meta = el('span', 'cmeta'); meta.append(el('span', 'value', s.value));
+      var st = el('span', 'stars'); for (var i = 1; i <= 3; i++) st.append(starEl(i <= (SAVE[s.id] | 0)));
+      meta.append(st);
+      body.append(meta, lvlEl(s.level));
+      c.append(th, body);
+      c.addEventListener('click', function () { S.story = s; S.scene = 0; S.seen = {}; go('read'); });
+      grid.append(c);
+    });
+    root.append(hero, fl, grid);
+  }
+
+  /* reader */
+  var NAR = { tok: 0 };
+  function stopNar() { NAR.tok++; S.narrating = false; }
+  function hl(j) {
+    var all = view.querySelectorAll('.sent');
+    for (var i = 0; i < all.length; i++) all[i].classList.toggle('hl', i === j);
+  }
+  function drawRead(root) {
+    var st = S.story, sc = st.scenes[S.scene], n = st.scenes.length;
+    S.seen[S.scene] = 1;
+    var top = el('div', 'rtop');
+    var back = btn('back'); back.append(ico('right'), el('span', null, 'كل الحكايات'));
+    back.addEventListener('click', function () { go('lib'); });
+    top.append(back, el('h2', 'rtitle', st.title));
+    var stage = el('div', 'stage');
+    var pic = el('div', 'pic'); pic.innerHTML = sceneSVG(sc);
+    var dots = el('div', 'dots');
+    st.scenes.forEach(function (_, i) {
+      var d = btn('dot' + (i === S.scene ? ' on' : S.seen[i] ? ' seen' : ''));
+      d.setAttribute('aria-label', 'المشهد ' + nf.format(i + 1));
+      d.addEventListener('click', function () { stopNar(); stopSpeech(); S.scene = i; render(); });
+      dots.append(d);
+    });
+    var say_ = el('div', 'say'); say_.dir = 'rtl';
+    sentences(sc.text).forEach(function (s, j) {
+      var sp = el('span', 'sent'); sp.dataset.j = j;
+      s.split(/\s+/).forEach(function (w, k, arr) {
+        var ws = el('span', 'w', w);
+        ws.addEventListener('click', function () { if (S.narrating) { stopNar(); stopSpeech(); render(); } speakOne(clean(w).replace(/[.,!؟?:،]/g, '')); });
+        sp.append(ws); if (k < arr.length - 1) sp.append(document.createTextNode(' '));
+      });
+      say_.append(sp, document.createTextNode(' '));
+    });
+    var ctrl = el('div', 'rctrl');
+    var prev = bigBtn('btn-sec', 'right', 'السابق', function () { stopNar(); stopSpeech(); S.scene--; render(); });
+    prev.disabled = S.scene === 0;
+    var mid = el('div', 'mid');
+    if (S.narrating) mid.append(bigBtn('btn-sec', 'stop', 'توقّف', function () { stopNar(); stopSpeech(); render(); }));
+    else {
+      mid.append(bigBtn('btn-primary', 'speaker', 'اقرأ لي', function () { narrate(S.scene, true); }));
+    }
+    var last = S.scene === n - 1;
+    var next = last
+      ? bigBtn('btn-primary', 'left', 'الأسئلة', function () { startQuiz(); })
+      : bigBtn('btn-sec', 'left', 'التالي', function () { stopNar(); stopSpeech(); S.scene++; render(); });
+    ctrl.append(prev, mid, next);
+    stage.append(pic, dots, say_, ctrl, el('p', 'tip', 'اضغط على أي كلمة لتسمعها.'));
+    root.append(top, stage);
+  }
+  async function narrate(from, all) {
+    stopSpeech(); NAR.tok++; var my = NAR.tok; S.narrating = true;
+    var st = S.story;
+    for (var i = from; i < st.scenes.length; i++) {
+      if (my !== NAR.tok) return;
+      S.scene = i; render();
+      var ss = sentences(st.scenes[i].text);
+      for (var j = 0; j < ss.length; j++) {
+        if (my !== NAR.tok) return;
+        hl(j); await say(clean(ss[j]));
+        if (my !== NAR.tok) return;
+        await sleep(250);
+      }
+      hl(-1);
+      if (!all) break;
+      await sleep(600);
+    }
+    if (my !== NAR.tok) return;
+    S.narrating = false; render();
+  }
+
+  /* quiz */
+  function startQuiz() {
+    stopNar(); stopSpeech();
+    var st = S.story;
+    S.Q = {
+      i: 0, ok: [], tries: 0, solved: false, hint: '',
+      qs: st.questions.map(function (q) {
+        var order = shuffle([0, 1, 2]);
+        return { q: q, order: order, wrong: {} };
+      })
+    };
+    go('quiz');
+  }
+  function drawQuiz(root) {
+    var Q = S.Q, cur = Q.qs[Q.i], q = cur.q;
+    var wrap = el('div', 'qwrap');
+    var top = el('div', 'rtop');
+    var back = btn('back'); back.append(ico('right'), el('span', null, 'ارجع إلى القصة'));
+    back.addEventListener('click', function () { S.scene = 0; go('read'); });
+    top.append(back, el('h2', 'rtitle', S.story.title));
+    var prog = el('div', 'qprog');
+    prog.append(el('span', 'lbl', 'السؤال ' + nf.format(Q.i + 1) + ' من ' + nf.format(Q.qs.length)));
+    Q.qs.forEach(function (_, i) { prog.append(el('span', 'qdot' + (i < Q.i ? (Q.ok[i] ? ' ok' : ' ok') : i === Q.i ? ' cur' : ''))); });
+    var card = el('div', 'qcard');
+    var qt = el('p', 'qtext', q.q); qt.dir = 'rtl';
+    var ql = bigBtn('btn-sec qlisten', 'speaker', 'استمع', function () {
+      stopSpeech(); var my = tts.token; (async function () {
+        await say(clean(q.q));
+        for (var k = 0; k < 3; k++) { if (my !== tts.token) return; await sleep(250); if (my !== tts.token) return; await say(clean(q.o[cur.order[k]])); }
+      })();
+    });
+    var fb = el('p', 'fb'); fb.setAttribute('aria-live', 'polite');
+    var opts = el('div', 'opts');
+    var letters = ['أ', 'ب', 'ج'];
+    cur.order.forEach(function (oi, k) {
+      var b = btn('opt');
+      b.append(el('span', 'letter', letters[k]), el('span', null, q.o[oi]));
+      if (Q.solved && oi === q.a) b.classList.add('right');
+      if (cur.wrong[oi]) { b.classList.add('wrong'); b.disabled = true; }
+      if (Q.solved) b.disabled = true;
+      b.addEventListener('click', function () {
+        if (Q.solved) return;
+        speakOne(clean(q.o[oi]));
+        if (oi === q.a) {
+          Q.solved = true; Q.ok[Q.i] = Q.tries === 0; Q.hint = q.why;
+          render();
+        } else {
+          Q.tries++; cur.wrong[oi] = 1;
+          b.classList.add('shake'); b.classList.add('wrong'); b.disabled = true;
+          fb.className = 'fb try'; fb.textContent = 'حاول مرة أخرى. اقرأ القصة بتمهّل.';
+        }
+      });
+      opts.append(b);
+    });
+    card.append(qt, ql, opts, fb);
+    if (Q.solved) {
+      fb.className = 'fb good';
+      fb.textContent = '';
+      fb.append(Q.ok[Q.i] ? starEl(true, 'ico popstar') : document.createTextNode(''), document.createTextNode(' أحسنت! ' + Q.hint));
+      var lastQ = Q.i === Q.qs.length - 1;
+      var nx = bigBtn('btn-primary qnext', 'left', lastQ ? 'عرض النتيجة' : 'السؤال التالي', function () {
+        stopSpeech();
+        if (lastQ) { var n = Q.ok.filter(Boolean).length; saveStars(S.story.id, n); go('done'); }
+        else { Q.i++; Q.tries = 0; Q.solved = false; Q.hint = ''; render(); }
+      });
+      card.append(nx);
+    }
+    wrap.append(top, prog, card);
+    root.append(wrap);
+  }
+
+  /* result */
+  function drawDone(root) {
+    var Q = S.Q, n = Q.ok.filter(Boolean).length, st = S.story;
+    var box = el('div', 'result');
+    var bs = el('div', 'bigstars');
+    for (var i = 1; i <= 3; i++) bs.append(starEl(i <= n, 'ico popstar'));
+    var msg = n === 3 ? 'ممتاز! فهمت القصة جيدًا.' : n === 2 ? 'أحسنت! اقتربت من النجوم الثلاث.' : n === 1 ? 'بداية جيدة. اقرأ القصة مرة أخرى وجرّب.' : 'لا بأس. اقرأ القصة بتمهّل ثم أعد المحاولة.';
+    var moral = el('div', 'moral');
+    moral.append(el('small', null, 'عبرة الحكاية'));
+    var mb = el('b', null, st.moral); mb.dir = 'rtl'; moral.append(mb);
+    var btns = el('div', 'rbtns');
+    var idx = STORIES.indexOf(st), nxt = STORIES[idx + 1];
+    if (nxt) btns.append(bigBtn('btn-primary', 'left', 'الحكاية التالية', function () { S.story = nxt; S.scene = 0; S.seen = {}; go('read'); }));
+    btns.append(
+      bigBtn('btn-sec', 'redo', 'اقرأ القصة مرة أخرى', function () { S.scene = 0; S.seen = {}; go('read'); }),
+      bigBtn('btn-sec', null, 'كل الحكايات', function () { go('lib'); })
+    );
+    box.append(bs, el('h2', null, nf.format(n) + ' من ٣ نجوم'), el('p', null, msg), moral, btns);
+    root.append(box);
+  }
+
+  $('#home').addEventListener('click', function () { go('lib'); });
+  $('#notice-x').addEventListener('click', function () { tts.dismissed = true; updateNotice(); });
+  if (tts.ok) { pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} setTimeout(function () { tts.loaded = true; pickVoice(); }, 1500); } else updateNotice();
+  render();
+})();
+</script>
+</body></html>
